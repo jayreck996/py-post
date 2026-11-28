@@ -1,5 +1,4 @@
-done
-r/bin/env python3
+#!/usr/bin/env python3
 """Create a daily GitHub issue summarising today's commits using local Ollama (llama3.2:1b)."""
 
 import json
@@ -51,12 +50,15 @@ def summarise(commits: str) -> str:
                     "For each git commit, write one paragraph in a professional business tone that explains "
                     "the business value or operational impact of the change — avoid jargon, focus on what "
                     "was improved, fixed, or enabled and why it matters. "
-                    "Use the commit hash as a heading (e.g. '### abc1234')."
-                ),
+                    "Use the commit hash as a heading (e.g. ###abc1234)."),
             },
             {
                 "role": "user",
-                "content": f"Repository: {REPO}\nDate: {TODAY}\n\nCommits:\n{commits}",
+                "content": f"Repository: {REPO}
+Date: {TODAY}
+
+Commits:
+{commits}",
             },
         ],
     }
@@ -72,9 +74,21 @@ def summarise(commits: str) -> str:
 
 def create_issue(summary: str, commits: str) -> str:
     body = (
-        f"## Summary\n\n{summary}\n\n"
-        f"<details>\n<summary>Commits</summary>\n\n"
-        f"```\n{commits}\n```\n\n</details>\n"
+        f"## Summary
+
+{summary}
+
+"
+        f"<details>
+<summary>Commits</summary>
+
+"
+        f"```
+{commits}
+```
+
+</details>
+"
     )
     payload = {"title": f"Daily report: {TODAY}", "body": body}
     req = urllib.request.Request(
@@ -98,14 +112,17 @@ def main() -> None:
         print(f"No commits on {TODAY} — skipping issue creation")
         sys.exit(0)
 
-    print(f"Found commits:\n{commits}\n")
+    print(f"Found commits:
+{commits}
+")
     start_ollama()
     summary = summarise(commits)
-    print(f"Summary:\n{summary}\n")
+    print(f"Summary:
+{summary}
+")
     url = create_issue(summary, commits)
     print(f"Issue created: {url}")
 
 
 if __name__ == "__main__":
     main()
-
