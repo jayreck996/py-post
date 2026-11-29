@@ -69,7 +69,9 @@ function parseCSV(text) {
 }
 
 function mediaLink(row) {
-  const url = (row["media URL"] || "").trim();
+  let url = (row["media URL"] || "").trim();
+  // Backfill legacy URLs missing the PY-POST/ prefix in the IMG repo path
+  url = url.replace(/(raw\.githubusercontent\.com\/jayreck996\/IMG\/main\/)(?!PY-POST\/)/, "$1PY-POST/");
   const type = (row["media-type"] || "").toUpperCase();
   const label = row["media"] || "View media";
   const pendingHtml = `<div class="media-box"><div class="media-pending"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25ZM8 5.5a.75.75 1 1 1 0 1.5.75.75 0 0 1 0-1.5Zm-2 3.5 1.5 1.5 2-2 2.5 2.5H4Z"/></svg>Media pending${type ? " · " + type : ""}</div></div>`;
