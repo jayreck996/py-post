@@ -1,6 +1,6 @@
-const { title: _clientTitle = "Review", tokenVar, csvPath } = window.__MD_CFG__ || {};
-const OWNER  = "jayreck996";
-const REPO   = "XLS";
+const { title: _clientTitle = "Review", tokenVar, csvPath, xlsOwner, xlsRepo } = window.__MD_CFG__ || {};
+const OWNER  = xlsOwner || "jayreck996";
+const REPO   = xlsRepo  || "XLS";
 const TOKEN  = window[tokenVar] || "";
 const CSV_PATH = csvPath || "";
 const CSV_URL  = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${CSV_PATH}`;

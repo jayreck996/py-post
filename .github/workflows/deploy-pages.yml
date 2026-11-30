@@ -20,11 +20,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Inject client PATs as config.js files
-        run: |
-          mkdir -p REDWOLF ASIS
-          printf 'window.__MD_REDWOLF__ = "%s";\n' '${{ secrets.XLS_PAT }}' > REDWOLF/config.js
-          printf 'window.__MD_ASIS__ = "%s";\n'    '${{ secrets.XLS_PAT }}' > ASIS/config.js
+      - name: Check out PROTO
+        uses: actions/checkout@v4
+        with:
+          repository: jayreck996/PROTO
+          ref: main
+          path: PROTO
+          token: ${{ secrets.PROTO_PAT }}
+
+      - name: Inject config from PROTO gateway definitions
+        run: python3 .github/scripts/inject_config.py
+        env:
+          XLS_PAT: ${{ secrets.XLS_PAT }}
 
       - uses: actions/configure-pages@v5
 

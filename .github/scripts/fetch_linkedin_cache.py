@@ -26,8 +26,8 @@ SECONDS_BETWEEN_CALLS = 30
 REQUEST_TIMEOUT = 90
 
 CLIENT_UA = {
-    "REDWOLF": "redwolf-linkedin-fetch/1.0 (+https://github.com/jayreck996/py-post)",
-    "ASIS":    "asis-linkedin-fetch/1.0 (+https://github.com/jayreck996/py-post)",
+    "REDWOLF": os.environ.get("USER_AGENT", "redwolf-linkedin-fetch/1.0 (+https://github.com/jayreck996/py-post)"),
+    "ASIS":    os.environ.get("USER_AGENT", "asis-linkedin-fetch/1.0 (+https://github.com/jayreck996/py-post)"),
 }
 
 SLUG_MAP = {

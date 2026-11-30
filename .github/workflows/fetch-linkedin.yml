@@ -84,6 +84,26 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.JSONL_PAT }}
 
+      - name: Check out PROTO
+        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' proto ') }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.cfg.outputs.proto_repository }}
+          ref: main
+          path: ${{ steps.cfg.outputs.proto_checkout_path }}
+          token: ${{ secrets.PROTO_PAT }}
+
+      - name: Read PROTO gateway identity
+        id: proto
+        run: |
+          python3 -c "
+          import yaml, sys
+          proto = yaml.safe_load(open('${{ steps.cfg.outputs.proto_path }}'))
+          ua = proto['identity']['user_agent']
+          with open('${{ github.output }}' if False else '/dev/stdout', 'w') as f:
+              print(f'user_agent={ua}')
+          " >> $GITHUB_OUTPUT
+
       - name: Fetch LinkedIn snapshots
         env:
           CLIENT: ${{ matrix.client }}
@@ -91,6 +111,7 @@ jobs:
           LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
           LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
+          USER_AGENT: ${{ steps.proto.outputs.user_agent }}
         run: python3 .github/scripts/fetch_linkedin_cache.py
 
       - name: Publish updated JSONL cache
