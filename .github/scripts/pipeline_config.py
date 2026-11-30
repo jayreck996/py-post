@@ -77,11 +77,12 @@ def required(cfg: dict, section: str, key: str):
 
 def validate_path(value: str, prefix: str, client: str, label: str) -> str:
     path = PurePosixPath(value)
-    expected = PurePosixPath(prefix) / client
     if path.is_absolute() or ".." in path.parts:
         raise ValueError(f"{label} must be a relative path without '..': {value}")
-    if path.parts[:len(expected.parts)] != expected.parts:
-        raise ValueError(f"{label} must be under {expected}: {value}")
+    # Accept {prefix}/{client}/... or {prefix}/*/client}/... (e.g. PY-POST namespace layer)
+    root = PurePosixPath(prefix) if prefix else PurePosixPath(client)
+    if path.parts[:len(root.parts)] != root.parts:
+        raise ValueError(f"{label} must be under {root}: {value}")
     return value
 
 
