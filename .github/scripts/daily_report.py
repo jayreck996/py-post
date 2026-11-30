@@ -47,18 +47,13 @@ def summarise(commits: str) -> str:
                 "role": "system",
                 "content": (
                     "You are a business analyst writing a daily development report for stakeholders. "
-                    "For each git commit, write one paragraph in a professional business tone that explains "
-                    "the business value or operational impact of the change — avoid jargon, focus on what "
-                    "was improved, fixed, or enabled and why it matters. "
-                    "Use the commit hash as a heading (e.g. ###abc1234)."),
+                    "For each git commit, elaborate each distinct concept its own paragraph in a professional business tone. "
+                    "Use the commit hash as a heading (e.g. '### abc1234')."
+                ),
             },
             {
                 "role": "user",
-                "content": f"Repository: {REPO}
-Date: {TODAY}
-
-Commits:
-{commits}",
+                "content": f"Repository: {REPO}\nDate: {TODAY}\n\nCommits:\n{commits}",
             },
         ],
     }
@@ -74,21 +69,9 @@ Commits:
 
 def create_issue(summary: str, commits: str) -> str:
     body = (
-        f"## Summary
-
-{summary}
-
-"
-        f"<details>
-<summary>Commits</summary>
-
-"
-        f"```
-{commits}
-```
-
-</details>
-"
+        f"## Summary\n\n{summary}\n\n"
+        f"<details>\n<summary>Commits</summary>\n\n"
+        f"```\n{commits}\n```\n\n</details>\n"
     )
     payload = {"title": f"Daily report: {TODAY}", "body": body}
     req = urllib.request.Request(
@@ -112,14 +95,10 @@ def main() -> None:
         print(f"No commits on {TODAY} — skipping issue creation")
         sys.exit(0)
 
-    print(f"Found commits:
-{commits}
-")
+    print(f"Found commits:\n{commits}\n")
     start_ollama()
     summary = summarise(commits)
-    print(f"Summary:
-{summary}
-")
+    print(f"Summary:\n{summary}\n")
     url = create_issue(summary, commits)
     print(f"Issue created: {url}")
 
