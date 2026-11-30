@@ -36,10 +36,11 @@ STEPS = {
 
 
 def find_yml(client: str) -> Path:
-    path = Path("YML") / client / "YML.yml"
-    if not path.is_file():
-        raise FileNotFoundError(f"No YML file found at {path}")
-    return path
+    for base in (Path("YML"), Path("YML") / "PY-POST"):
+        path = base / client / "YML.yml"
+        if path.is_file():
+            return path
+    raise FileNotFoundError(f"No YML file found at YML/{client}/YML.yml or YML/PY-POST/{client}/YML.yml")
 
 
 def load_config(client: str) -> dict:
