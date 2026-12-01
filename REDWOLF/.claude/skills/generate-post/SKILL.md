@@ -30,10 +30,9 @@ Produce exactly **6 LinkedIn posts** — one per pillar in this fixed order:
 
 For each pillar:
 
-1. Find subtypes not yet in `usedSubtypes` for that pillar.
-2. Prefer subtypes where connection activity in the window provides a concrete hook — a partner product update, association announcement, industry study, or regulatory change.
-3. If no connection activity is relevant, choose the most timely or strategically useful available subtype and write from first principles.
-4. When several unused subtypes are otherwise equally good, prefer the higher `value`; likewise, among equally strong connection hooks prefer the one with the higher `value`. Values rest on very few posts so far, so they are hints, not trends: never pick an angle or tag a connection only because of its value, and never pick a used subtype. Do not confuse `value` with a post's `score` (your own 1–10 rating below).
+1. Choose the subtype that best fits the connection activity available in the window — a partner product update, association announcement, industry study, or regulatory change. `usedSubtypes` is provided as context; avoid repeating a subtype only when an equally strong alternative exists, but never let subtype history block a post that is clearly the best fit for this week's sources.
+2. If no connection activity is relevant for a pillar, choose the most timely or strategically useful subtype and write from first principles.
+3. When several subtypes are otherwise equally good, prefer the higher `value`; likewise, among equally strong connection hooks prefer the one with the higher `value`. Values rest on very few posts so far, so they are hints, not trends: never pick an angle or tag a connection only because of its value. Do not confuse `value` with a post's `score` (your own 1–10 rating below).
 5. Choose a media type that serves the post's purpose:
    - `png` — branded graphic, infographic, stat card, compliance diagram, expert opinion card
    - `jpg` — real photo (staff, site visit, event, install day)
@@ -76,7 +75,7 @@ For each pillar:
 ## Rules
 
 - **No double hyphens (`--`)** anywhere in the output — use an em dash (`—`) or reword the phrase.
-- **No repeated subtypes** within the quarter — every selected `subtopic` must be absent from `usedSubtypes` for that pillar.
+- **Subtype selection driven by sources** — pick the subtype that best fits this week's connection activity. Avoid repeating a subtype only when an equally good alternative exists; never refuse to generate a post because a subtype appeared earlier in the quarter.
 - **No fabricated specifics** — if a statistic, study, or event is referenced, it must appear in the `connections` data provided. If connection data is sparse, write from first principles without inventing numbers or organisations.
 - **NZ framing throughout** — always ground context in Wellington, Auckland, or New Zealand business reality.
 - **Brand voice** — direct, expert, practitioner-level. No marketing clichés: no "cutting-edge", "passionate", "world-class", "solutions". Write as a knowledgeable security professional addressing peers and informed buyers.
