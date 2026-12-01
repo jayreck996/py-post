@@ -2,7 +2,7 @@ name: Daily Report
 
 on:
   schedule:
-    - cron: "0 2 * * *"  # 02:00 UTC daily, after all fetch workflows complete
+    - cron: "0 2 * * *"  # Daily 02:00 UTC → ~23:00 NZDT (-1h in winter)
   workflow_dispatch:
 
 permissions:

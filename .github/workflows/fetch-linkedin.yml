@@ -6,7 +6,7 @@ name: fetch-linkedin
 
 on:
   schedule:
-    - cron: "0 20 * * 0"   # Sunday 20:00 UTC — before the Monday batch day
+    - cron: "0 20 * * 0"   # Sun 20:00 UTC → ~Mon 17:00 NZDT (-1h in winter)
   workflow_dispatch:
     inputs:
       client:
