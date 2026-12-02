@@ -11,6 +11,26 @@ REQUIRED FORMAT FOR EACH ASSET ENTRY:
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:REDWOLF 2026-12-02 14:45 → week 49 media regenerated for replaced rows (post-055 to post-060)
+
+Pipeline replaced week 49 at 14:27 (XLS `8c00914`, replace now defaults to true): 6 rows instead of 12. Media from the 13:53 entry removed from IMG/PDF (none referenced any more). New media:
+
+| Item | Media |
+|---|---|
+| post-055 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-055-fault-call-path.png |
+| post-056 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-056-pre-shutdown-checklist.png |
+| post-057 | https://raw.githubusercontent.com/jayreck996/PDF/main/PY-POST/REDWOLF/post-057-security-myths.pdf (+ IMG post-057-myth-slide-1..5.png) |
+| post-058 | jpg (real photo): placeholder, URL left blank |
+| post-059 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-059-maintenance-records.png |
+| post-060 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-060-exit-door-quiz.png |
+
+**Notes:** No sources on the rows. post-059 maintenance report is labelled "Sample report · client details removed" and is illustrative, with a "general information only" line. post-060 restates the copy (compliance schedule, IQP inspection, BWOF).
+
+**Verify before publishing:**
+- post-057 repeats the "more cameras" myth from post-033 (week 46).
+- post-060 overlaps post-013 (IQP compliance, week 44).
+- post-056 is the third pre-shutdown checklist in two weeks (post-049 w48).
+
 ## ASSET:REDWOLF 2026-12-02 14:30 → week 49 media generated (post-055 to post-066)
 
 Rows from XLS `0259325` (`PY-POST/REDWOLF/XLS.csv`, 12 rows: two batches). Media pushed to `IMG/PY-POST/REDWOLF` and `PDF/PY-POST/REDWOLF`. Same reduced type scale, footer "New Zealand". All 1080x1350.
