@@ -17,7 +17,7 @@ on:
       replace:
         description: 'Replace existing rows for that week instead of appending'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
