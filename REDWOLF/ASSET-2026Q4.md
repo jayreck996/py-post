@@ -11,6 +11,34 @@ REQUIRED FORMAT FOR EACH ASSET ENTRY:
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:REDWOLF 2026-12-02 14:30 → week 49 media generated (post-055 to post-066)
+
+Rows from XLS `0259325` (`PY-POST/REDWOLF/XLS.csv`, 12 rows: two batches). Media pushed to `IMG/PY-POST/REDWOLF` and `PDF/PY-POST/REDWOLF`. Same reduced type scale, footer "New Zealand". All 1080x1350.
+
+Also fixed: week 48 media URLs still pointed at the pre-27 Nov paths (`IMG/main/REDWOLF/...`, `PDF/main/REDWOLF/...`) and 404'd after the PY-POST move; rewritten to `.../main/PY-POST/REDWOLF/...`.
+
+| Item | Media |
+|---|---|
+| post-055 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-055-holiday-sla.png |
+| post-056 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-056-shutdown-gaps.png |
+| post-057 | https://raw.githubusercontent.com/jayreck996/PDF/main/PY-POST/REDWOLF/post-057-access-audit.pdf (+ IMG post-057-slide-1..5.png) |
+| post-058 | jpg (real photo): placeholder, URL left blank |
+| post-059 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-059-insurance-conditions.png |
+| post-060 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-060-fail-safe-quiz.gif (7.6s loop) |
+| post-061 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-061-monitoring-check.png |
+| post-062 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-062-fake-contractor.png |
+| post-063 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-063-armed-myth.png |
+| post-064 | jpg (team photo): placeholder, URL left blank |
+| post-065 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-065-shutdown-install-safety.png |
+| post-066 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-066-one-gap-question.png |
+
+**Notes:** No sources on any week 49 row; graphics restate post copy only. post-059 carries a "general information only, check your own policy wording with your broker" line. post-060 mentions BWOF as in the copy.
+
+**Verify before publishing:**
+- Heavy overlap: 9 of 12 posts are Christmas-shutdown themed; post-049 (w48) also covered pre-shutdown alarm checks. post-061 vs post-063 vs post-056 overlap most. Consider spreading across weeks 49–50 or dropping some.
+- post-065 copy states Red Wolf runs an ISO 45001 management system. Certification status is not recorded anywhere in the repos; graphic shows the process but no certification badge. Confirm before publishing.
+- post-057 names Gallagher, Inner Range and ICT platforms (text only, no logos).
+
 ## ASSET:REDWOLF 2026-11-24 23:55 → week 48 set to the 23:39 content (XLS 90fd5ef) — correction
 
 Client clarified they want the 23:39 regeneration, not the original batch; the previous entry's revert is undone. REDWOLF week 48 rows restored verbatim from `90fd5ef` (shutdown alarm checks, ISO 9001 evidence, project handover carousel, new technician photo, client video, 2026 win question card) with media URLs to the 23:41 media: post-049-shutdown-alarm-checks.png, post-050-iso-9001-evidence.png, post-051-project-handover.pdf (+ post-051-handover-slide-1..5.png), post-054-security-win-question.png. post-052 (jpg) and post-053 (mp4) remain placeholders. Original-batch media removed again. See the 23:41 entry for notes and verify items.
