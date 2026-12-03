@@ -69,29 +69,40 @@ function parseCSV(text) {
   return rows;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
 function mediaLink(row) {
   let url = (row["media URL"] || "").trim();
   // Backfill legacy URLs missing the PY-POST/ prefix in the IMG repo path
   url = url.replace(/(raw\.githubusercontent\.com\/jayreck996\/IMG\/main\/)(?!PY-POST\/)/, "$1PY-POST/");
-  const type = (row["media-type"] || "").toUpperCase();
-  const label = row["media"] || "View media";
+  const type = escapeHtml((row["media-type"] || "").toUpperCase());
+  const label = escapeHtml(row["media"] || "View media");
   const pendingHtml = `<div class="media-box"><div class="media-pending"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25ZM8 5.5a.75.75 1 1 1 0 1.5.75.75 0 0 1 0-1.5Zm-2 3.5 1.5 1.5 2-2 2.5 2.5H4Z"/></svg>Media pending${type ? " · " + type : ""}</div></div>`;
   if (!url) return pendingHtml;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return pendingHtml;
+    url = parsed.href;
+  } catch { return pendingHtml; }
   if (/\.(png|jpe?g|gif|webp|svg)$/i.test(url)) {
     const ext = url.match(/\.(\w+)$/i)[1].toUpperCase();
-    return `<div class="media-box"><a href="${url}" target="_blank"><img class="media-preview" src="${url}" alt="${label}" loading="lazy"></a><span class="media-type-badge">${ext}</span></div>
-            <div class="post-media"><a href="${url}" target="_blank">${label}</a></div>`;
+    return `<div class="media-box"><a href="${url}" target="_blank" rel="noopener noreferrer"><img class="media-preview" src="${url}" alt="${label}" loading="lazy"></a><span class="media-type-badge">${ext}</span></div>
+            <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
   if (/\.pdf$/i.test(url)) {
     const viewer = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
     return `<div class="media-box"><iframe class="pdf-preview" src="${viewer}" frameborder="0"></iframe><span class="media-type-badge">PDF</span></div>
-            <div class="post-media"><a href="${url}" target="_blank">${label}</a></div>`;
+            <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
   if (/\.mp4$/i.test(url)) {
     return `<div class="media-box"><video class="media-preview" controls preload="metadata" src="${url}"></video><span class="media-type-badge">MP4</span></div>
-            <div class="post-media"><a href="${url}" target="_blank">${label}</a></div>`;
+            <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
-  return `<div class="post-media"><a href="${url}" target="_blank">${label}</a></div>`;
+  return `<div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
 }
 
 async function submitFeedback(postId, result, comment, btn, statusEl, allBtns, commentOnly = false) {
@@ -172,6 +183,7 @@ async function load() {
 
   rows.forEach(row => {
     const feedback = row["feedback"] || "";
+    const safeFeedback = escapeHtml(feedback);
     const div = document.createElement("div");
     div.className = "post";
     div.dataset.week     = row.week     || "";
@@ -182,16 +194,16 @@ async function load() {
     div.dataset.search   = [row.title, row.description, row.topic, row.type, row.hashtag, row["linkedin account tag"]].filter(Boolean).join(" ").toLowerCase();
     div.innerHTML = `
       <div class="post-header">
-        <span class="badge">${row.topic}</span>
-        <span class="badge">${row.type}</span>
-        <span class="post-id">${row.item}</span>
-        <span class="score">Score: ${row.score}</span>
+        <span class="badge">${escapeHtml(row.topic)}</span>
+        <span class="badge">${escapeHtml(row.type)}</span>
+        <span class="post-id">${escapeHtml(row.item)}</span>
+        <span class="score">Score: ${escapeHtml(row.score)}</span>
       </div>
       <div class="post-body">
-        <div class="post-title">${row.title}</div>
-        <div class="post-desc">${row.description}</div>
-        ${row["linkedin account tag"] ? `<div class="mentions"><span class="mentions-label">Tag:</span>${row["linkedin account tag"]}</div>` : ""}
-        <div class="hashtags">${row.hashtag}</div>
+        <div class="post-title">${escapeHtml(row.title)}</div>
+        <div class="post-desc">${escapeHtml(row.description)}</div>
+        ${row["linkedin account tag"] ? `<div class="mentions"><span class="mentions-label">Tag:</span>${escapeHtml(row["linkedin account tag"])}</div>` : ""}
+        <div class="hashtags">${escapeHtml(row.hashtag)}</div>
         ${mediaLink(row)}
       </div>
       <div class="feedback">
@@ -200,17 +212,17 @@ async function load() {
           <button class="btn btn-win ${feedback==='win'?'active':''}"  data-result="win">Win</button>
           <button class="btn btn-tie ${feedback==='tie'?'active':''}"  data-result="tie">Tie</button>
           <button class="btn btn-lost ${feedback==='lost'?'active':''}" data-result="lost">Lost</button>
-          <span class="status">${feedback ? 'Saved: '+feedback : ''}</span>
+          <span class="status">${feedback ? `Saved: ${safeFeedback}` : ""}</span>
           <button class="btn-copy" title="Copy post content">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
           </button>
         </div>
         <div class="feedback-comment-row">
-          <input type="text" class="feedback-comment" placeholder="Add a comment (optional)…" value="${(row['feedback-comment']||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="feedback-comment" placeholder="Add a comment (optional)…" value="${escapeHtml(row["feedback-comment"])}">
           <button class="btn-comment-post">Post</button>
           <button class="btn-comment-delete">Delete</button>
         </div>
-        <div class="saved-comment ${row['feedback-comment'] ? 'visible' : ''}"><span class="saved-comment-label">Saved:</span>${(row['feedback-comment']||'').replace(/</g,'&lt;')}</div>
+        <div class="saved-comment ${row["feedback-comment"] ? "visible" : ""}"><span class="saved-comment-label">Saved:</span>${escapeHtml(row["feedback-comment"])}</div>
       </div>`;
 
     const btns = [...div.querySelectorAll(".btn")];
@@ -236,7 +248,7 @@ async function load() {
     }
     function updateSavedComment(text) {
       savedComment = text;
-      savedCommentEl.innerHTML = text ? `<span class="saved-comment-label">Saved:</span>${text.replace(/</g,'&lt;')}` : "";
+      savedCommentEl.innerHTML = text ? `<span class="saved-comment-label">Saved:</span>${escapeHtml(text)}` : "";
       savedCommentEl.classList.toggle("visible", !!text);
       syncCommentButtons();
     }
@@ -448,6 +460,10 @@ async function startApp() {
 
 if (window.__MD_CFG__) {
   startApp().catch(e => {
-    document.getElementById("posts").innerHTML = `<p class="loading" style="color:#f85149">Failed to load: ${e.message}</p>`;
+    const error = document.createElement("p");
+    error.className = "loading";
+    error.style.color = "#f85149";
+    error.textContent = `Failed to load: ${e.message}`;
+    document.getElementById("posts").replaceChildren(error);
   });
 }
