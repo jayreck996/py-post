@@ -12,6 +12,26 @@ name: Update client feedback
 on:
   repository_dispatch:
     types: [client-feedback]
+  workflow_dispatch:
+    inputs:
+      client:
+        description: Client
+        required: true
+        type: choice
+        options: [REDWOLF, ASIS]
+      post_id:
+        description: Post item ID
+        required: true
+        type: string
+      result:
+        description: Feedback result
+        required: true
+        type: choice
+        options: [win, tie, lost, clear]
+      comment:
+        description: Optional feedback comment
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -42,7 +62,9 @@ jobs:
 
       - name: Load pipeline config
         id: cfg
-        run: python3 .github/scripts/pipeline_config.py ${{ github.event.client_payload.client || 'REDWOLF' }} update_feedback
+        env:
+          CLIENT: ${{ inputs.client || github.event.client_payload.client || 'REDWOLF' }}
+        run: python3 .github/scripts/pipeline_config.py "$CLIENT" update_feedback
 
       - name: Check out JSON
         if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' json ') }}
@@ -77,10 +99,10 @@ jobs:
       - name: Update feedback in XLS
         env:
           XLS_PATH: ${{ steps.cfg.outputs.posts_path }}
-          CLIENT:   ${{ github.event.client_payload.client || 'REDWOLF' }}
-          POST_ID:  ${{ github.event.client_payload.post_id }}
-          RESULT:   ${{ github.event.client_payload.result }}
-          COMMENT:  ${{ github.event.client_payload.comment }}
+          CLIENT:   ${{ inputs.client || github.event.client_payload.client || 'REDWOLF' }}
+          POST_ID:  ${{ inputs.post_id || github.event.client_payload.post_id }}
+          RESULT:   ${{ inputs.result || github.event.client_payload.result }}
+          COMMENT:  ${{ inputs.comment || github.event.client_payload.comment }}
         run: |
           python3 - <<'EOF'
           import csv, os, sys
@@ -91,11 +113,14 @@ jobs:
           result   = os.environ["RESULT"]
           comment  = os.environ.get("COMMENT", "")
 
-          if result not in ("win", "tie", "lost", ""):
+          if client not in ("REDWOLF", "ASIS") or result not in ("win", "tie", "lost", "clear", "") or not post_id:
               print(f"Invalid result: {result}")
               sys.exit(1)
+          if result == "clear":
+              result = ""
 
           rows = []
+          found = False
           with open(xls_path, newline="", encoding="utf-8") as f:
               reader = csv.DictReader(f)
               fieldnames = list(reader.fieldnames)
@@ -105,9 +130,14 @@ jobs:
                   fieldnames.append("feedback-comment")
               for row in reader:
                   if row["item"] == post_id:
+                      found = True
                       row["feedback"] = result
                       row["feedback-comment"] = comment
                   rows.append(row)
+
+          if not found:
+              print(f"Unknown post ID: {post_id}")
+              sys.exit(1)
 
           with open(xls_path, "w", newline="", encoding="utf-8") as f:
               writer = csv.DictWriter(f, fieldnames=fieldnames, quoting=csv.QUOTE_ALL)
@@ -119,9 +149,9 @@ jobs:
 
       - name: Publish feedback
         env:
-          CLIENT: ${{ github.event.client_payload.client || 'REDWOLF' }}
-          POST_ID: ${{ github.event.client_payload.post_id }}
-          RESULT: ${{ github.event.client_payload.result }}
+          CLIENT: ${{ inputs.client || github.event.client_payload.client || 'REDWOLF' }}
+          POST_ID: ${{ inputs.post_id || github.event.client_payload.post_id }}
+          RESULT: ${{ inputs.result || github.event.client_payload.result }}
           POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
         run: |
           bash .github/scripts/publish-changes.sh XLS "feedback: ${POST_ID} -> ${RESULT} (${CLIENT})" "${POSTS_PATH#XLS/}"
