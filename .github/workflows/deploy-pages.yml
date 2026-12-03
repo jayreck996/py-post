@@ -28,10 +28,8 @@ jobs:
           path: PROTO
           token: ${{ secrets.PROTO_PAT }}
 
-      - name: Inject config from PROTO gateway definitions
+      - name: Generate public client config
         run: python3 .github/scripts/inject_config.py
-        env:
-          XLS_PAT: ${{ secrets.XLS_PAT }}
 
       - uses: actions/configure-pages@v5
 

@@ -13,7 +13,6 @@ except ImportError:
     import yaml
 
 CLIENTS    = ["REDWOLF", "ASIS"]
-XLS_PAT    = os.environ["XLS_PAT"]
 PROTO_BASE = Path("PROTO/PY-POST")
 
 
@@ -34,7 +33,6 @@ def main() -> None:
         ui       = services["ui"]
         data     = services["data"]
 
-        token_var = ui["auth"]["token_var"]
         xls_owner = owner
         xls_repo  = data["repo"]
         xls_path  = data["path"]
@@ -43,13 +41,12 @@ def main() -> None:
         out_dir.mkdir(exist_ok=True)
         config_js = out_dir / "config.js"
         with open(config_js, "w", encoding="utf-8") as f:
-            f.write(f'window["{token_var}"] = "{XLS_PAT}";\n')
             f.write(f'window.__MD_CFG__ = window.__MD_CFG__ || {{}};\n')
             f.write(f'window.__MD_CFG__.xlsOwner = "{xls_owner}";\n')
             f.write(f'window.__MD_CFG__.xlsRepo  = "{xls_repo}";\n')
             f.write(f'window.__MD_CFG__.xlsPath  = "{xls_path}";\n')
 
-        print(f"[inject_config] {client} → {config_js} (token_var={token_var}, data={xls_owner}/{xls_repo}/{xls_path})")
+        print(f"[inject_config] {client} → {config_js} (data={xls_owner}/{xls_repo}/{xls_path})")
 
 
 if __name__ == "__main__":
