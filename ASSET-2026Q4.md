@@ -14,6 +14,20 @@ Use REDWOLF or ASIS for client-specific changes, md-post for changes that affect
 Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-2026Q4.md.
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
+## ASSET:md-post 2026-12-03 → Private review via GitHub App OAuth
+
+The review page now reads and writes `XLS/PY-POST/{CLIENT}/XLS.csv` on demand through the `py-post` Cloudflare Worker. The GitHub App is installed on the private XLS repository with Contents read/write permission. Its client secret is stored as an encrypted Worker secret; GitHub user access tokens and eight-hour sessions are stored in the Worker KV namespace. The browser receives only an opaque session ID in `sessionStorage`, not a GitHub token. The page escapes CSV text before rendering.
+
+The Pages build no longer checks out XLS or publishes CSV snapshots. The former public Red Wolf snapshot URL returned 404 after deployment. GitHub OAuth sign-in was completed and private Red Wolf CSV data loaded successfully. `/api/feedback` handles Win/Tie/Lost and comment writes with origin validation and retry on concurrent CSV changes; a live feedback write was not performed during verification. The older `update-feedback.yml` workflow was removed. Other existing Actions workflows still use their own configured repository secrets for content and media generation.
+
+Commits `afcdb33` and `f09399b` were published to `main`; Pages deployment run `47079078940` succeeded. The Worker endpoint is `https://py-post.jayreck996.workers.dev`.
+
+## ASSET:md-post 2026-12-03 → Public XLS token exposure contained
+
+The GitHub Pages build had injected `XLS_PAT` into `REDWOLF/config.js` and `ASIS/config.js`, exposing the token in public files. Commit `c29fbc1` removed token injection from `.github/scripts/inject_config.py` and `.github/workflows/deploy-pages.yml`. The `XLS_PAT` and `PROTO_PAT` Actions secrets were set to the replacement key also used by `py-job`. `PROTO_PAT` has read access to the private PROTO repository needed by the Pages build. Deployment run `47032492653` succeeded. Cache-busted checks confirmed neither public config contains a recognizable GitHub token or token assignment, and the review page loads.
+
+The previously exposed XLS token was not explicitly revoked during this mitigation and must still be revoked. Public CSV reads remain available. Browser-based save and feedback updates that depended on the embedded credential are unavailable until an authenticated server-side write path is added.
+
 ## ASSET:md-post 2026-11-26 15:01 → YML-directed paths and reliable Pages artifact deployment
 
 YML commit `0ec1a06` made the ASIS and REDWOLF pipeline files the source of truth for shared repository names, checkout directories, post tables, strategy trees, LinkedIn caches, asset logs, skills, logos, media destinations, public media URLs, and the repositories required by each workflow. The ASIS and REDWOLF media destinations are `IMG/{CLIENT}` and `PDF/{CLIENT}`. The initial YML checkout remains the bootstrap step that allows `md-post` to read this configuration.
