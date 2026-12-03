@@ -107,3 +107,5 @@ h2 { font-size: 14px; font-weight: 600; color: #636e7b; text-transform: uppercas
 .filter-select { font-size: 12px; padding: 4px 24px 4px 8px; border-radius: 4px; border: 1px solid transparent; background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238c959f'/%3E%3C/svg%3E") no-repeat right 7px center / 8px; color: #1f2328; cursor: pointer; appearance: none; -webkit-appearance: none; }
 .filter-select:hover { background-color: #f6f8fa; border-color: #d0d7de; }
 .filter-select:focus { outline: none; border-color: #0969da; }
+
+.feedback-buttons .btn, .feedback-comment-row { display: none !important; }

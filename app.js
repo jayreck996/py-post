@@ -1,9 +1,9 @@
 const { title: _clientTitle = "Review", tokenVar, csvPath, xlsOwner, xlsRepo } = window.__MD_CFG__ || {};
 const OWNER  = xlsOwner || "jayreck996";
 const REPO   = xlsRepo  || "XLS";
-const TOKEN  = window[tokenVar] || "";
+const TOKEN = "";
 const CSV_PATH = csvPath || "";
-const CSV_URL  = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${CSV_PATH}`;
+const CSV_URL = `${_clientTitle === "Red Wolf" ? "REDWOLF" : "ASIS"}/XLS.csv`;
 
 // RFC 4180 compliant CSV parser — handles quoted fields with embedded
 // newlines, commas, and escaped double-quotes (""). Replaces the old
@@ -177,6 +177,7 @@ async function fetchCSV() {
     return new TextDecoder("utf-8").decode(bytes);
   }
   const res = await fetch(CSV_URL + "?t=" + Date.now());
+  if (!res.ok) throw new Error(`CSV HTTP ${res.status}`);
   return res.text();
 }
 
