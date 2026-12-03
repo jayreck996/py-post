@@ -14,6 +14,12 @@ Use REDWOLF or ASIS for client-specific changes, md-post for changes that affect
 Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-2026Q4.md.
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
+## ASSET:md-post 2026-12-03 22:50 → GitHub App login verified for private review data
+
+After the GitHub App client secret was saved as the Cloudflare `GITHUB_CLIENT_SECRET`, OAuth authorization completed and the public review page loaded Red Wolf rows from the private XLS repository. Cloudflare confirms the client secret is encrypted, and the Worker uses its KV namespace for server-side OAuth sessions. The browser stores only the opaque session ID in `sessionStorage`; the GitHub access token is not sent to the page.
+
+Pages run `47079609989` completed successfully after the final code and asset-log commits (`afcdb33`, `f09399b`, `f05e82d`). The former public CSV snapshot URL returned 404. Win/Tie/Lost and comment writes are routed through the Worker with origin validation and conflict retries, but no live feedback value was changed as a write test. CSV values are escaped before rendering to prevent stored script injection. The earlier exposed `XLS_PAT` still needs separate revocation as noted in the historical entry below; other Actions workflows continue using their configured secrets for content and media tasks.
+
 ## ASSET:md-post 2026-12-03 → Private review via GitHub App OAuth
 
 The review page now reads and writes `XLS/PY-POST/{CLIENT}/XLS.csv` on demand through the `py-post` Cloudflare Worker. The GitHub App is installed on the private XLS repository with Contents read/write permission. Its client secret is stored as an encrypted Worker secret; GitHub user access tokens and eight-hour sessions are stored in the Worker KV namespace. The browser receives only an opaque session ID in `sessionStorage`, not a GitHub token. The page escapes CSV text before rendering.
