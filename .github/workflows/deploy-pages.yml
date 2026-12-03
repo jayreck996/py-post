@@ -20,31 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check out PROTO
-        uses: actions/checkout@v4
-        with:
-          repository: jayreck996/PROTO
-          ref: main
-          path: PROTO
-          token: ${{ secrets.PROTO_PAT }}
-
-      - name: Generate public client config
-        run: python3 .github/scripts/inject_config.py
-
-      - name: Check out XLS for public review snapshots
-        uses: actions/checkout@v4
-        with:
-          repository: jayreck996/XLS
-          ref: main
-          path: XLS
-          token: ${{ secrets.XLS_PAT }}
-
-      - name: Publish review snapshots
-        run: |
-          cp XLS/PY-POST/REDWOLF/XLS.csv REDWOLF/XLS.csv
-          cp XLS/PY-POST/ASIS/XLS.csv ASIS/XLS.csv
-          rm -rf XLS PROTO
-
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v4

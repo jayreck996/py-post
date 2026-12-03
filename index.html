@@ -8,10 +8,10 @@
 <script src="ASIS/config.js" onerror="void 0"></script>
 <script>
 const CLIENTS = {
-  REDWOLF: { title: "Red Wolf",        tokenVar: "__MD_REDWOLF__", csvPath: "PY-POST/REDWOLF/XLS.csv", logo: "REDWOLF/logo.jpg" },
-  ASIS:    { title: "ASIS New Zealand", tokenVar: "__MD_ASIS__",    csvPath: "PY-POST/ASIS/XLS.csv",    logo: "ASIS/logo.svg"    },
+  REDWOLF: { title: "Red Wolf", logo: "REDWOLF/logo.jpg" },
+  ASIS:    { title: "ASIS New Zealand", logo: "ASIS/logo.svg" },
 };
-const _key = location.hash.slice(1).replace(/\/$/, "").toUpperCase();
+const _key = location.hash.slice(1).split("&")[0].replace(/\/$/, "").toUpperCase();
 const _cfg = CLIENTS[_key];
 if (_cfg) {
   window.__MD_CFG__ = _cfg;
@@ -19,7 +19,7 @@ if (_cfg) {
 }
 window.addEventListener("hashchange", () => location.reload());
 </script>
-<link rel="stylesheet" href="app.css?v=eb5e71f">
+<link rel="stylesheet" href="app.css?v=auth1">
 <style>
   header span#week-label { margin-left: 0; }
 </style>
@@ -30,6 +30,8 @@ window.addEventListener("hashchange", () => location.reload());
   <img id="client-logo" src="" alt="" style="display:none">
   <h1>Weekly Content Review</h1>
   <span id="week-label"></span>
+  <span id="auth-status" aria-live="polite"></span>
+  <a id="auth-button" class="auth-button" href="https://py-post.jayreck996.workers.dev/auth/login">Sign in with GitHub</a>
 </header>
 
 <div class="layout">
@@ -100,6 +102,6 @@ window.addEventListener("hashchange", () => location.reload());
   }
 })();
 </script>
-<script src="app.js?v=eb5e71f"></script>
+<script src="app.js?v=auth1"></script>
 </body>
 </html>

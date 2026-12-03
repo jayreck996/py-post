@@ -1,9 +1,10 @@
-const { title: _clientTitle = "Review", tokenVar, csvPath, xlsOwner, xlsRepo } = window.__MD_CFG__ || {};
-const OWNER  = xlsOwner || "jayreck996";
-const REPO   = xlsRepo  || "XLS";
-const TOKEN = "";
-const CSV_PATH = csvPath || "";
-const CSV_URL = `${_clientTitle === "Red Wolf" ? "REDWOLF" : "ASIS"}/XLS.csv`;
+const { title: _clientTitle = "Review" } = window.__MD_CFG__ || {};
+const CLIENT = _clientTitle === "Red Wolf" ? "REDWOLF" : "ASIS";
+const API_URL = "https://py-post.jayreck996.workers.dev";
+const SESSION_KEY = `py-post-session-${CLIENT}`;
+let sessionId = sessionStorage.getItem(SESSION_KEY) || "";
+let csvHeaders = [];
+let csvRows = [];
 
 // RFC 4180 compliant CSV parser — handles quoted fields with embedded
 // newlines, commas, and escaped double-quotes (""). Replaces the old
@@ -93,50 +94,21 @@ function mediaLink(row) {
   return `<div class="post-media"><a href="${url}" target="_blank">${label}</a></div>`;
 }
 
-function serializeCSV(rows, headers) {
-  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  return [headers.map(q).join(","), ...rows.map(r => headers.map(h => q(r[h] ?? "")).join(","))].join("\n") + "\n";
-}
-
-function toBase64(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  bytes.forEach(b => { bin += String.fromCharCode(b); });
-  return btoa(bin);
-}
-
 async function submitFeedback(postId, result, comment, btn, statusEl, allBtns, commentOnly = false) {
-  if (!TOKEN || !csvSha) { statusEl.textContent = "Error: not ready"; statusEl.className = "status err"; return false; }
+  if (!sessionId) { statusEl.textContent = "Sign in to save feedback"; statusEl.className = "status err"; return false; }
   allBtns.forEach(b => b.disabled = true);
   statusEl.textContent = "Saving…";
   statusEl.className = "status";
   try {
-    const applyChange = () => {
+    const res = await fetch(`${API_URL}/api/feedback`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${sessionId}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ client: CLIENT, item: postId, result, comment })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
       const row = csvRows.find(r => r.item === postId);
-      if (row) { row.feedback = result; row["feedback-comment"] = comment; }
-      return !!row;
-    };
-    let res;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      // Always start from the latest CSV on main (this also refreshes csvSha) and
-      // reapply only this one change to it. The rows loaded with the page may be
-      // stale (a bot or another person committed since), and writing them back
-      // would overwrite those edits.
-      const fresh = await fetchCSV();
-      csvHeaders = parseHeaders(fresh);
-      csvRows    = parseCSV(fresh);
-      if (!applyChange()) throw new Error(`${postId} is no longer in the CSV`);
-      res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${CSV_PATH}`, {
-        method: "PUT",
-        headers: { "Authorization": `Bearer ${TOKEN}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
-        body: JSON.stringify({ message: `feedback: ${postId} -> ${result || "cleared"}`, content: toBase64(serializeCSV(csvRows, csvHeaders)), sha: csvSha })
-      });
-      // 409: someone committed between our fetch and our update; go round again.
-      if (res.status !== 409) break;
-    }
-    if (res.status === 200 || res.status === 201) {
-      const json = await res.json();
-      csvSha = json.content.sha;
+      if (row) { row.feedback = result; row["feedback-comment"] = result ? comment : ""; }
       if (commentOnly) {
         const activeResult = allBtns.find(b => b.classList.contains("active"))?.dataset.result;
         allBtns.forEach(b => { b.style.opacity = activeResult && b.dataset.result !== activeResult ? "0.35" : ""; });
@@ -155,7 +127,7 @@ async function submitFeedback(postId, result, comment, btn, statusEl, allBtns, c
       allBtns.forEach(b => b.disabled = false);
       return true;
     } else {
-      throw new Error(`HTTP ${res.status}`);
+      throw new Error(data.error || `HTTP ${res.status}`);
     }
   } catch (e) {
     statusEl.textContent = `Error: ${e.message}`;
@@ -166,19 +138,12 @@ async function submitFeedback(postId, result, comment, btn, statusEl, allBtns, c
 }
 
 async function fetchCSV() {
-  if (TOKEN) {
-    const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${CSV_PATH}`, {
-      headers: { "Authorization": `Bearer ${TOKEN}`, "Accept": "application/vnd.github+json" },
-      cache: "no-store"
-    });
-    const json = await res.json();
-    csvSha = json.sha;
-    const bytes = Uint8Array.from(atob(json.content.replace(/\n/g, "")), c => c.charCodeAt(0));
-    return new TextDecoder("utf-8").decode(bytes);
-  }
-  const res = await fetch(CSV_URL + "?t=" + Date.now());
-  if (!res.ok) throw new Error(`CSV HTTP ${res.status}`);
-  return res.text();
+  const res = await fetch(`${API_URL}/api/csv?client=${CLIENT}`, {
+    headers: { "Authorization": `Bearer ${sessionId}` }, cache: "no-store"
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `CSV HTTP ${res.status}`);
+  return data.text;
 }
 
 async function load() {
@@ -444,8 +409,45 @@ function applyFilters() {
   updateFilterCount();
 }
 
+async function startApp() {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const callbackSession = fragment.get("gh_session");
+  if (callbackSession && /^[a-f0-9]{64}$/i.test(callbackSession)) {
+    sessionId = callbackSession;
+    sessionStorage.setItem(SESSION_KEY, sessionId);
+    history.replaceState(null, "", `${location.pathname}${location.search}${location.hash.split("&").filter(part => !part.startsWith("gh_session=")).join("&")}`);
+  }
+  const button = document.getElementById("auth-button");
+  const status = document.getElementById("auth-status");
+  button.href = `${API_URL}/auth/login?client=${CLIENT}`;
+  if (!sessionId) {
+    if (new URLSearchParams(location.search).has("auth")) status.textContent = "GitHub sign-in was not completed";
+    document.getElementById("posts").innerHTML = '<p class="loading">Sign in with GitHub to load the private review data.</p>';
+    return;
+  }
+  const response = await fetch(`${API_URL}/api/session`, { headers: { "Authorization": `Bearer ${sessionId}` }, cache: "no-store" });
+  const auth = await response.json();
+  if (!response.ok || !auth.authenticated) {
+    sessionId = "";
+    sessionStorage.removeItem(SESSION_KEY);
+    status.textContent = "Session expired";
+    document.getElementById("posts").innerHTML = '<p class="loading">Sign in with GitHub to load the private review data.</p>';
+    return;
+  }
+  status.textContent = "Signed in";
+  button.textContent = "Sign out";
+  button.href = "#sign-out";
+  button.addEventListener("click", async event => {
+    event.preventDefault();
+    await fetch(`${API_URL}/auth/logout`, { method: "POST", headers: { "Authorization": `Bearer ${sessionId}` } });
+    sessionStorage.removeItem(SESSION_KEY);
+    location.reload();
+  });
+  await load();
+}
+
 if (window.__MD_CFG__) {
-  load().catch(e => {
+  startApp().catch(e => {
     document.getElementById("posts").innerHTML = `<p class="loading" style="color:#f85149">Failed to load: ${e.message}</p>`;
   });
 }
