@@ -34,6 +34,16 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Mint pipeline repository installation token
+        id: pipeline_token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.DATA_APP_ID }}
+          private-key: ${{ secrets.DATA_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: YML,JSON,JSONL,PROTO,IMG,PDF
+          permission-contents: write
+
       - name: Check out YML
         uses: actions/checkout@v4
         with:
@@ -41,7 +51,7 @@ jobs:
           ref: main
           path: YML
           fetch-depth: 0
-          token: ${{ secrets.YML_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - uses: actions/setup-python@v5
         with:
@@ -62,7 +72,7 @@ jobs:
           ref: main
           path: ${{ steps.cfg.outputs.json_checkout_path }}
           fetch-depth: 0
-          token: ${{ secrets.JSON_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - name: Mint XLS installation token
         id: data_token
@@ -92,7 +102,7 @@ jobs:
           ref: main
           path: ${{ steps.cfg.outputs.jsonl_checkout_path }}
           fetch-depth: 0
-          token: ${{ secrets.JSONL_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - name: Check out PROTO
         if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' proto ') }}
@@ -101,7 +111,7 @@ jobs:
           repository: ${{ steps.cfg.outputs.proto_repository }}
           ref: main
           path: ${{ steps.cfg.outputs.proto_checkout_path }}
-          token: ${{ secrets.PROTO_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - name: Read PROTO gateway identity
         id: proto
@@ -152,7 +162,7 @@ jobs:
           ref: main
           path: YML
           fetch-depth: 0
-          token: ${{ secrets.YML_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - uses: actions/setup-python@v5
         with:
@@ -173,7 +183,7 @@ jobs:
           ref: main
           path: ${{ steps.cfg.outputs.json_checkout_path }}
           fetch-depth: 0
-          token: ${{ secrets.JSON_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - name: Mint XLS installation token
         id: data_token
@@ -203,7 +213,7 @@ jobs:
           ref: main
           path: ${{ steps.cfg.outputs.jsonl_checkout_path }}
           fetch-depth: 0
-          token: ${{ secrets.JSONL_PAT }}
+          token: ${{ steps.pipeline_token.outputs.token }}
 
       - name: Refresh subtype values from feedback
         env:
