@@ -5,7 +5,8 @@ name: Generate weekly content
 
 on:
   schedule:
-    - cron: '0 20 * * 1'   # Mon 20:00 UTC → ~Tue 17:00 NZDT (-1h in winter)
+    - cron: "0 0 * * 1"
+      timezone: Pacific/Auckland
   workflow_dispatch:
     inputs:
       client:
