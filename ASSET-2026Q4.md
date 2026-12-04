@@ -15,6 +15,16 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-04 → Remaining workflow PAT migration deployed
+
+Expanded the py-post App installation to YML, JSON, JSONL, PROTO, IMG and PDF. Pipeline workflows now mint installation tokens for these repositories. The update-tree-mermaid checkout of py-post itself uses the workflow GitHub token. Removed YML_PAT, JSON_PAT, JSONL_PAT, PROTO_PAT, IMG_PAT and PDF_PAT. The final secret-name audit found no remaining *_PAT entries. Production changes were committed and pushed to main as `16fa38a`.
+
+**Verification:** Minted installation tokens using each repository's App key. Verified py-job read access to YML. Verified py-post read access and temporary branch creation/deletion in YML, JSON, JSONL, PROTO, IMG and PDF. Deleted the temporary branches and revoked verification tokens. Workflow diffs passed whitespace checks. Full application workflows have not been executed after this cutover.
+
+**Credential status:** App IDs remain in Actions variable `DATA_APP_ID`; private keys remain in encrypted Actions secret `DATA_APP_PRIVATE_KEY`. Removing PAT secret entries does not revoke the underlying personal tokens. Generated App PEM files remain in Windows Downloads. Worker OAuth configuration is managed separately.
+
+
+
 ## ASSET:md-post 2026-12-04 → Production GitHub App installation token migration
 
 The fetch-linkedin, generate-content, generate-media, and update-tree-mermaid workflows now mint installation tokens scoped to XLS, with read or write permission according to the job. Removed the XLS_PAT repository secret entry. No LOG_PAT workflow dependency was found. Other repository PAT credentials remain in use. Production cutover committed and pushed to main as `868a62e`.
