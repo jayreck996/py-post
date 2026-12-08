@@ -116,6 +116,7 @@ jobs:
 
       - name: Read PROTO gateway identity
         id: proto
+        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' proto ') }}
         run: |
           python3 -c "
           import yaml, sys
@@ -155,6 +156,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Mint pipeline repository installation token
+        id: pipeline_token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.DATA_APP_ID }}
+          private-key: ${{ secrets.DATA_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: YML,JSON,JSONL,PROTO,IMG,PDF
+          permission-contents: write
 
       - name: Check out YML
         uses: actions/checkout@v4
