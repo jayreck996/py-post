@@ -4,9 +4,10 @@ name: Generate weekly content
 # All paths and secret names read from YML/{CLIENT}/YML.yml via pipeline_config.py.
 
 on:
-  schedule:
-    - cron: "0 0 * * 1"
-      timezone: Pacific/Auckland
+  workflow_run:
+    workflows: ["fetch-linkedin"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       client:
@@ -26,6 +27,7 @@ permissions:
 
 jobs:
   generate:
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -35,10 +37,6 @@ jobs:
       week: ${{ steps.week.outputs.num }}
 
     steps:
-      - name: Wait for upstream workflows to settle
-        if: github.event_name == 'schedule'
-        run: sleep 1800
-
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
