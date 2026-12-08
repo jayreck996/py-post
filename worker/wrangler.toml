@@ -10,3 +10,6 @@ id = "994a1f6d378642d98da8f007e7a7ee0b"
 GITHUB_CLIENT_ID = "Iv23lioTN4kIcyRcuNYz"
 PAGES_ORIGIN = "https://jayreck996.github.io"
 PAGES_RETURN_URL = "https://jayreck996.github.io/py-post/"
+APP_ID = "6038662"
+APP_INSTALLATION_ID = "TODO"  # find at github.com/settings/apps → your app → Installations
+GITHUB_OWNER = "jayreck996"

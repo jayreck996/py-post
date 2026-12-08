@@ -3,6 +3,13 @@ const ALLOWED_CLIENTS = {
   ASIS: "PY-POST/ASIS/XLS.csv",
 };
 const SESSION_TTL = 60 * 60 * 8;
+const GH_HEADERS = {
+  "Accept": "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28",
+  "User-Agent": "py-post-worker",
+};
+
+// ── Browser helpers ────────────────────────────────────────────────────────
 
 function cors(request, env) {
   const origin = request.headers.get("Origin");
@@ -113,9 +120,7 @@ async function githubFile(env, path, token) {
   const response = await fetch(url, {
     headers: {
       "Authorization": `Bearer ${token}`,
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "py-post-review",
+      ...GH_HEADERS,
     },
   });
   if (!response.ok) throw new Error(`GitHub read failed (${response.status})`);
@@ -169,10 +174,8 @@ async function writeFeedback(request, env) {
         method: "PUT",
         headers: {
           "Authorization": `Bearer ${session.accessToken}`,
-          "Accept": "application/vnd.github+json",
           "Content-Type": "application/json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "py-post-review",
+          ...GH_HEADERS,
         },
         body: JSON.stringify({
           message: `py-post feedback: ${item} -> ${result || "cleared"}`,
@@ -190,13 +193,106 @@ async function writeFeedback(request, env) {
   return json(request, env, { error: "CSV changed repeatedly; please retry." }, 409);
 }
 
+// ── GitHub App helpers (server-to-server) ──────────────────────────────────
+
+function serverAuth(request, env) {
+  const secret = request.headers.get("X-Server-Secret");
+  return !!(secret && secret === env.SERVER_SHARED_SECRET);
+}
+
+async function createAppJWT(env) {
+  const pem = env.APP_PRIVATE_KEY.replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    "pkcs8", der.buffer,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false, ["sign"]
+  );
+  const now = Math.floor(Date.now() / 1000);
+  const b64u = obj => btoa(JSON.stringify(obj))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+  const header = b64u({ alg: "RS256", typ: "JWT" });
+  const payload = b64u({ iat: now - 60, exp: now + 600, iss: String(env.APP_ID) });
+  const sigInput = `${header}.${payload}`;
+  const sigBuf = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(sigInput)
+  );
+  const sigBytes = new Uint8Array(sigBuf);
+  let sigBinary = "";
+  for (let i = 0; i < sigBytes.length; i++) sigBinary += String.fromCharCode(sigBytes[i]);
+  const sigB64u = btoa(sigBinary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+  return `${sigInput}.${sigB64u}`;
+}
+
+async function mintInstallationToken(env, repos, permission = "write") {
+  const jwt = await createAppJWT(env);
+  const body = {};
+  if (repos) body.repositories = repos.split(",").map(r => r.trim()).filter(Boolean);
+  if (permission) body.permissions = { contents: permission };
+  const resp = await fetch(
+    `https://api.github.com/app/installations/${env.APP_INSTALLATION_ID}/access_tokens`,
+    {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${jwt}`, "Content-Type": "application/json", ...GH_HEADERS },
+      body: JSON.stringify(body),
+    }
+  );
+  if (!resp.ok) {
+    const err = await resp.text();
+    throw new Error(`installation token mint failed (${resp.status}): ${err.slice(0, 200)}`);
+  }
+  const data = await resp.json();
+  return { token: data.token, expiresAt: data.expires_at };
+}
+
+async function fetchYmlRules(env, client) {
+  const { token } = await mintInstallationToken(env, "YML", "read");
+  const resp = await fetch(
+    `https://api.github.com/repos/${env.GITHUB_OWNER}/YML/contents/PY-POST/${client}/YML.yml`,
+    { headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.raw+json", ...GH_HEADERS } }
+  );
+  if (!resp.ok) throw new Error(`YML fetch failed (${resp.status})`);
+  const text = await resp.text();
+  const m = text.match(/^\s*generate_post_rules:\s*["']?(.*?)["']?\s*$/m);
+  return m ? m[1].trim() : "";
+}
+
+// ── Router ─────────────────────────────────────────────────────────────────
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request, env) });
+
+    // Server-to-server endpoints — X-Server-Secret required, no Origin check
+    if (url.pathname === "/api/installation-token" && request.method === "GET") {
+      if (!serverAuth(request, env)) return json(request, env, { error: "Unauthorized." }, 401);
+      const repos = url.searchParams.get("repos") || "";
+      const permission = url.searchParams.get("permission") || "write";
+      try {
+        return json(request, env, await mintInstallationToken(env, repos, permission));
+      } catch (e) {
+        return json(request, env, { error: e.message }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/yml-rules" && request.method === "GET") {
+      if (!serverAuth(request, env)) return json(request, env, { error: "Unauthorized." }, 401);
+      const client = (url.searchParams.get("client") || "").toUpperCase();
+      if (!ALLOWED_CLIENTS[client]) return json(request, env, { error: "Unknown client." }, 400);
+      try {
+        return json(request, env, { rules: await fetchYmlRules(env, client) });
+      } catch (e) {
+        return json(request, env, { error: e.message }, 502);
+      }
+    }
+
+    // Browser-only gate
     if (request.headers.get("Origin") && request.headers.get("Origin") !== env.PAGES_ORIGIN) {
       return json(request, env, { error: "Origin denied." }, 403);
     }
+
     if (url.pathname === "/auth/login" && request.method === "GET") {
       const stateBytes = crypto.getRandomValues(new Uint8Array(32));
       const state = [...stateBytes].map(value => value.toString(16).padStart(2, "0")).join("");
@@ -209,6 +305,7 @@ export default {
       authorize.searchParams.set("state", state);
       return Response.redirect(authorize.toString(), 302);
     }
+
     if (url.pathname === "/auth/callback" && request.method === "GET") {
       const state = url.searchParams.get("state") || "";
       const client = state && await env.SESSIONS.get(`state:${state}`);
@@ -236,17 +333,21 @@ export default {
       await env.SESSIONS.put(`session:${id}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
       return Response.redirect(`${env.PAGES_RETURN_URL}#${client}&gh_session=${id}`, 302);
     }
+
     if (url.pathname === "/auth/logout" && request.method === "POST") {
       const id = sessionId(request);
       if (id) await env.SESSIONS.delete(`session:${id}`);
       return json(request, env, { ok: true });
     }
+
     if (url.pathname === "/api/session" && request.method === "GET") {
       const session = await getSession(request, env);
       return json(request, env, { authenticated: !!session });
     }
+
     if (url.pathname === "/api/csv" && request.method === "GET") return readCSV(request, env, url);
     if (url.pathname === "/api/feedback" && request.method === "POST") return writeFeedback(request, env);
+
     return json(request, env, { error: "Not found." }, 404);
   },
 };

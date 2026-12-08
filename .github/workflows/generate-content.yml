@@ -44,13 +44,14 @@ jobs:
 
       - name: Mint pipeline repository installation token
         id: pipeline_token
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        with:
-          app-id: ${{ vars.DATA_APP_ID }}
-          private-key: ${{ secrets.DATA_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: YML,JSON,JSONL,IMG,PDF
-          permission-contents: write
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,JSONL,IMG,PDF&permission=write" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
 
       - name: Check out YML
         uses: actions/checkout@v4
@@ -84,13 +85,14 @@ jobs:
 
       - name: Mint XLS installation token
         id: data_token
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        with:
-          app-id: ${{ vars.DATA_APP_ID }}
-          private-key: ${{ secrets.DATA_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: XLS
-          permission-contents: write
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=write" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
 
       - name: Check out XLS
         if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' xls ') }}
@@ -131,7 +133,6 @@ jobs:
       - name: Generate posts via Mac mini
         env:
           CLIENT: ${{ matrix.client }}
-          PIPELINE_TOKEN: ${{ steps.pipeline_token.outputs.token }}
           GENERATE_CONTENT_URL: ${{ secrets[steps.cfg.outputs.secret_generate_content_url] }}
           LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
           CONTENT_WEEK: ${{ steps.week.outputs.num }}
