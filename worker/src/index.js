@@ -200,9 +200,30 @@ function serverAuth(request, env) {
   return !!(secret && secret === env.SERVER_SHARED_SECRET);
 }
 
+function derTag(tag, content) {
+  const len = content.length;
+  const lenBytes = len < 128 ? [len] : len < 256 ? [0x81, len] : [0x82, (len >> 8) & 0xff, len & 0xff];
+  const out = new Uint8Array(1 + lenBytes.length + len);
+  out[0] = tag;
+  out.set(lenBytes, 1);
+  out.set(content, 1 + lenBytes.length);
+  return out;
+}
+
+function pkcs1ToPkcs8(pkcs1Der) {
+  const algId = new Uint8Array([0x30,0x0d,0x06,0x09,0x2a,0x86,0x48,0x86,0xf7,0x0d,0x01,0x01,0x01,0x05,0x00]);
+  const version = new Uint8Array([0x02, 0x01, 0x00]);
+  const octet = derTag(0x04, pkcs1Der);
+  const inner = new Uint8Array(version.length + algId.length + octet.length);
+  inner.set(version); inner.set(algId, version.length); inner.set(octet, version.length + algId.length);
+  return derTag(0x30, inner);
+}
+
 async function createAppJWT(env) {
-  const pem = env.APP_PRIVATE_KEY.replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
-  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const pem = env.APP_PRIVATE_KEY;
+  const b64 = pem.replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
+  let der = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  if (pem.includes("RSA PRIVATE KEY")) der = pkcs1ToPkcs8(der);
   const key = await crypto.subtle.importKey(
     "pkcs8", der.buffer,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
