@@ -27,6 +27,14 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 **Hard media type constraint added to both SKILL.md files.** Both `REDWOLF/.claude/skills/generate-post/SKILL.md` and `ASIS/.claude/skills/generate-post/SKILL.md` now require all five media types (`png`, `jpg`, `gif`, `pdf`, `mp4`) to appear at least once across the six posts per batch. A batch missing any type is flagged as invalid.
 
+
+**Deployment completed (2026-12-08 18:56 NZDT).** Installed `APP_PRIVATE_KEY` and a newly generated `SERVER_SHARED_SECRET` as encrypted Cloudflare Worker secrets, retaining `GITHUB_CLIENT_SECRET`. Set the matching `SERVER_SHARED_SECRET` GitHub Actions secret. Deployed the checked-in Worker as version `3e3d49dc-68f5-4d4a-ade4-b66222884496` at `https://py-post.jayreck996.workers.dev`. The active Mac mini listeners were still running the previous code; installed the existing Worker rules integration in both listeners, retained backups, configured `WORKER_URL` and the matching shared secret in their private `.env` files, and restarted both LaunchAgents. Both services resumed listening on their existing ports (ASIS 8788; REDWOLF 8787).
+
+**Verification.** Unauthenticated requests to both server endpoints returned HTTP 401; an unknown rules client returned HTTP 400. Authenticated Worker token minting passed for YML read, XLS write, and YML/JSON/JSONL/IMG/PDF write scopes. Verified repository contents access, confirmed the read token cannot create a branch, and created/deleted temporary branches to verify each write token's access. All verification tokens were revoked. Both clients' live rules endpoints returned an empty string, consistent with inactive rules. On the Mac mini, both deployed listener modules fetched rules successfully; a stubbed generator confirmed non-empty rules are appended to the system prompt and legacy token/client payload fields are stripped, without generating posts. GitHub Pages deployment `47985881808` passed at `fb7369e`; that deployment does not exercise the Worker. Earlier fetch-linkedin run `47970376138` and content run `47974334121` passed at `5d7826c`, before this credential-store rollout.
+
+**Remaining limits.** A full fetch-linkedin → generate-content run was not triggered during Worker verification. The previous `DATA_APP_PRIVATE_KEY` Actions secret and `DATA_APP_ID` variable remain configured; workflow code now uses the Worker. The five-media-type requirement is present in both generation skills, but `gen_posts.py` does not enforce batch-wide coverage programmatically. The Worker currently extracts `generate_post_rules` with a single-line regular expression, so YAML block-scalar or multiline rules are not supported. This asset update is saved locally pending documentation push approval.
+
+
 ## ASSET:md-post 2026-12-08 → Architecture audit: py-post vs py-rss credential and runtime model
 
 py-post and py-rss share the same CI credential pattern — GitHub App installation
