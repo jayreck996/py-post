@@ -131,6 +131,7 @@ jobs:
       - name: Generate posts via Mac mini
         env:
           CLIENT: ${{ matrix.client }}
+          PIPELINE_TOKEN: ${{ steps.pipeline_token.outputs.token }}
           GENERATE_CONTENT_URL: ${{ secrets[steps.cfg.outputs.secret_generate_content_url] }}
           LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
           CONTENT_WEEK: ${{ steps.week.outputs.num }}

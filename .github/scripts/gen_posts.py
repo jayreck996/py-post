@@ -105,6 +105,8 @@ def build_payload(week: int, rows: list[dict], tree: dict) -> dict:
     window_start = today - timedelta(days=7)
     return {
         "systemPrompt": load_system_prompt(),
+        "client": CLIENT,
+        "githubToken": os.environ.get("PIPELINE_TOKEN", ""),
         "quarter": QUARTER,
         "week": week,
         "today": str(today),
