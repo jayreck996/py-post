@@ -15,6 +15,14 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-08 → Credential cleanup; media type validation; multiline rules support
+
+Removed `DATA_APP_PRIVATE_KEY` (secret) and `DATA_APP_ID` (variable) from GitHub Actions — both are now dead since the Worker handles all GitHub App token minting. `HF_TOKEN` was also removed as it had no remaining workflow references. Seven secrets remain, all actively used: the per-client URL and listener shared secret pairs for ASIS and REDWOLF, plus `SERVER_SHARED_SECRET` for Worker auth.
+
+`validate_posts()` in `gen_posts.py` now enforces batch-wide media type coverage. Added `REQUIRED_MEDIA_TYPES = {"png", "jpg", "gif", "pdf", "mp4"}` and a check that all five appear across the six posts; a batch missing any type raises `ValueError` before writing to XLS.
+
+`fetchYmlRules` in the Worker now handles YAML block scalars (`|` or `>`). It detects the block indicator, collects the indented lines, strips the common indentation prefix, and joins them. Single-line and quoted values fall through to the original regex.
+
 ## ASSET:md-post 2026-12-08 → CF Access service token headers added to all Mac mini workflow steps
 
 `pipeline_config.py` now emits `secret_cf_access_client_id` and `secret_cf_access_client_secret` from the `config.secrets` block of each client's YML.yml. All three Mac mini caller steps — "Fetch LinkedIn snapshots" in fetch-linkedin.yml, "Generate posts via Mac mini" in generate-content.yml, and "Generate media via Mac mini" in generate-media.yml — now pass `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` as env vars. Both scripts (`fetch_linkedin_cache.py` and `gen_posts.py`) already conditionally sent these headers but received empty strings because the workflow env block was missing the bindings. The fix is a no-op while the secrets are blank or absent; to activate, add `cf_access_client_id` and `cf_access_client_secret` keys to `config.secrets` in both clients' YML.yml files and set the corresponding secret values in GitHub Actions.
