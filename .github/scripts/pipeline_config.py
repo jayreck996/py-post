@@ -32,7 +32,6 @@ STEPS = {
     "generate_media",
     "update_feedback",
     "update_tree_mermaid",
-    "sync_proto",
 }
 
 
@@ -132,7 +131,7 @@ def main() -> None:
         key: validate_repository(key, repository)
         for key, repository in cfg.get("repositories", {}).items()
     }
-    missing_repositories = sorted({"yml", "xls", "json", "jsonl", "img", "pdf", "proto"} - repositories.keys())
+    missing_repositories = sorted({"yml", "xls", "json", "jsonl", "img", "pdf"} - repositories.keys())
     if missing_repositories:
         raise ValueError(
             f"Missing config.repositories entries: {', '.join(missing_repositories)}"
@@ -152,9 +151,6 @@ def main() -> None:
         required(cfg, "files", "pipeline"), repositories["yml"][1], client, "pipeline"
     )
     asset_log_path = validate_path(required(cfg, "files", "asset_log"), client, "", "asset_log")
-    proto_path = validate_path(
-        required(cfg, "files", "proto"), repositories["proto"][1], client, "proto"
-    )
 
     out: dict[str, str] = {
         # always present
@@ -163,7 +159,6 @@ def main() -> None:
         "tree_path": tree_path,
         "linkedin_cache_path": linkedin_cache_path,
         "pipeline_path": pipeline_path,
-        "proto_path": proto_path,
         "asset_log_path": asset_log_path,
         "required_repositories": required_repositories_str(cfg, step),
         # secret names (resolved dynamically in GHA with secrets[name])

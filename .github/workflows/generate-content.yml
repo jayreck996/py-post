@@ -51,7 +51,7 @@ jobs:
           app-id: ${{ vars.DATA_APP_ID }}
           private-key: ${{ secrets.DATA_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: YML,JSON,JSONL,PROTO,IMG,PDF
+          repositories: YML,JSON,JSONL,IMG,PDF
           permission-contents: write
 
       - name: Check out YML
