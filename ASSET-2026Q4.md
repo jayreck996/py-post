@@ -15,6 +15,18 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-08 → Worker as central credential store; generate_post_rules injection pipeline; PROTO removal; workflow chaining; media type constraint
+
+**Worker refactored as central credential store.** The Cloudflare Worker (`py-post.jayreck996.workers.dev`) now holds the GitHub App private key and mints all installation tokens server-side. `actions/create-github-app-token` was removed from all four workflows (fetch-linkedin, generate-content, generate-media, update-tree-mermaid). Each workflow now calls `GET /api/installation-token?repos=...&permission=read|write` on the Worker, authenticated by `X-Server-Secret` matching a shared secret. The Worker signs the GitHub App JWT itself using Web Crypto's `RSASSA-PKCS1-v1_5` and auto-wraps PKCS#1 PEM keys to PKCS#8 DER before import so the existing key format is accepted without conversion. App constants added to `wrangler.toml`: `APP_ID = "6038662"`, `APP_INSTALLATION_ID = "188558506"`, `GITHUB_OWNER = "jayreck996"`. New secrets required before deploy: `APP_PRIVATE_KEY` and `SERVER_SHARED_SECRET` (via `wrangler secret put`). The same `SERVER_SHARED_SECRET` must be set in GitHub Actions secrets. Once the Worker is deployed, `DATA_APP_PRIVATE_KEY` and `DATA_APP_ID` can be removed from Actions secrets/variables.
+
+**generate_post_rules injection pipeline.** A new `generate_post_rules: ""` field was added under `config:` in both `YML/PY-POST/REDWOLF/YML.yml` and `YML/PY-POST/ASIS/YML.yml`. Both Mac mini listeners (py-asis and md-redwolf/py-redwolf) now call `GET /api/yml-rules?client={client}` on the Worker before each generation run; if the field is non-empty its value is appended to the system prompt under `## Client rules`. `gen_posts.py` sends `client` in the payload; no token is forwarded through the payload. Rule injection is a no-op while the field is blank, so it can be activated per-client with no code change.
+
+**PROTO dependency removed.** `proto` was removed from all four workflow `repositories:` lists and from both `YML/PY-POST/{CLIENT}/YML.yml` configs. `sync_proto` was removed from `pipeline_config.py`'s STEPS set.
+
+**fetch-linkedin → generate-content chained via workflow_run.** `generate-content.yml` now triggers automatically on `workflow_run` completion of `fetch-linkedin` (conclusion == success), replacing the Monday 20:00 UTC schedule. The 30-minute `sleep` between jobs was removed. `workflow_dispatch` is preserved for manual runs.
+
+**Hard media type constraint added to both SKILL.md files.** Both `REDWOLF/.claude/skills/generate-post/SKILL.md` and `ASIS/.claude/skills/generate-post/SKILL.md` now require all five media types (`png`, `jpg`, `gif`, `pdf`, `mp4`) to appear at least once across the six posts per batch. A batch missing any type is flagged as invalid.
+
 ## ASSET:md-post 2026-12-08 → Architecture audit: py-post vs py-rss credential and runtime model
 
 py-post and py-rss share the same CI credential pattern — GitHub App installation
