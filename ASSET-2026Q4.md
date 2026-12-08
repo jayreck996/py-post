@@ -15,6 +15,31 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-08 → Architecture audit: py-post vs py-rss credential and runtime model
+
+py-post and py-rss share the same CI credential pattern — GitHub App installation
+tokens minted per workflow run for private repo access — but diverge at the point
+where data privacy became a requirement.
+
+py-rss is a pure pipeline. GitHub Actions fetches from public sources, commits XML
+to a public repo, and GitHub Pages serves it statically. No users are present at
+runtime; the GitHub App exists only to give CI write access to XML. Nothing needs
+to be hidden because the output is intentionally public.
+
+py-post adds a second runtime layer on top of an identical CI foundation: a
+Cloudflare Worker that sits between the browser and GitHub. The Worker exists
+because XLS is private and client-scoped. The 2026-12-03 token exposure incident
+marked the architectural decision point — moving from PAT injection into public
+Pages config files to a model where the Worker holds credentials and users
+authenticate via GitHub OAuth to receive their own scoped token. The Worker
+enforces the privacy boundary using GitHub's own access model rather than a
+custom access control system.
+
+The main architectural tension: the Worker uses each user's OAuth token to read
+XLS at runtime, while the CI pipeline uses a GitHub App installation token for the
+same repo. Two separate credential flows cover the same underlying data, adding
+operational surface that the credential entries in this log reflect.
+
 ## ASSET:md-post 2026-12-04 → Remaining workflow PAT migration deployed
 
 Expanded the py-post App installation to YML, JSON, JSONL, PROTO, IMG and PDF. Pipeline workflows now mint installation tokens for these repositories. The update-tree-mermaid checkout of py-post itself uses the workflow GitHub token. Removed YML_PAT, JSON_PAT, JSONL_PAT, PROTO_PAT, IMG_PAT and PDF_PAT. The final secret-name audit found no remaining *_PAT entries. Production changes were committed and pushed to main as `16fa38a`.
