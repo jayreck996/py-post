@@ -162,9 +162,11 @@ def main() -> None:
         "asset_log_path": asset_log_path,
         "required_repositories": required_repositories_str(cfg, step),
         # secret names (resolved dynamically in GHA with secrets[name])
-        "secret_linkedin_fetch_url":     secs.get("linkedin_fetch_url", ""),
-        "secret_generate_content_url":   secs.get("generate_content_url", ""),
-        "secret_listener_shared_secret": secs.get("listener_shared_secret", ""),
+        "secret_linkedin_fetch_url":        secs.get("linkedin_fetch_url", ""),
+        "secret_generate_content_url":      secs.get("generate_content_url", ""),
+        "secret_listener_shared_secret":    secs.get("listener_shared_secret", ""),
+        "secret_cf_access_client_id":       secs.get("cf_access_client_id", ""),
+        "secret_cf_access_client_secret":   secs.get("cf_access_client_secret", ""),
     }
     for key, (name, checkout_path) in repositories.items():
         out[f"{key}_repository"] = name

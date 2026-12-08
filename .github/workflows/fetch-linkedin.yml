@@ -112,6 +112,8 @@ jobs:
           CLIENT: ${{ matrix.client }}
           LINKEDIN_FETCH_URL: ${{ secrets[steps.cfg.outputs.secret_linkedin_fetch_url] }}
           LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
           LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
         run: python3 .github/scripts/fetch_linkedin_cache.py

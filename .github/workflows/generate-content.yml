@@ -135,6 +135,8 @@ jobs:
           CLIENT: ${{ matrix.client }}
           GENERATE_CONTENT_URL: ${{ secrets[steps.cfg.outputs.secret_generate_content_url] }}
           LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
           CONTENT_WEEK: ${{ steps.week.outputs.num }}
           CONTENT_REPLACE: ${{ github.event.inputs.replace }}
           QUARTER: ${{ steps.cfg.outputs.quarter }}

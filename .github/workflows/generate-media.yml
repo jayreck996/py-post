@@ -136,6 +136,8 @@ jobs:
           CLIENT: ${{ matrix.client }}
           GENERATE_CONTENT_URL: ${{ secrets[steps.cfg.outputs.secret_generate_content_url] }}
           LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
           CONTENT_WEEK: ${{ steps.week.outputs.num }}
           MEDIA_MODE:  ${{ steps.cfg.outputs.media_mode }}
           XLS_PATH:    ${{ steps.cfg.outputs.posts_path }}
