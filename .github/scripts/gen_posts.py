@@ -137,6 +137,7 @@ def call_mac_mini(payload: dict) -> list[dict]:
 
 
 DOUBLE_HYPHEN = re.compile(r"--")
+REQUIRED_MEDIA_TYPES = {"png", "jpg", "gif", "pdf", "mp4"}
 
 
 def validate_posts(posts: list[dict]) -> None:
@@ -145,6 +146,10 @@ def validate_posts(posts: list[dict]) -> None:
     topics = sorted(p.get("topic", "") for p in posts)
     if topics != sorted(PILLARS):
         raise ValueError(f"Posts must cover all 6 pillars. Got: {topics}")
+    media_types = {p.get("media-type", "").lower() for p in posts}
+    missing = REQUIRED_MEDIA_TYPES - media_types
+    if missing:
+        raise ValueError(f"Batch missing required media types: {sorted(missing)}")
     for p in posts:
         for field in ("title", "description"):
             val = p.get(field, "")

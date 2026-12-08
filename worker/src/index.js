@@ -274,6 +274,14 @@ async function fetchYmlRules(env, client) {
   );
   if (!resp.ok) throw new Error(`YML fetch failed (${resp.status})`);
   const text = await resp.text();
+  // Block scalar (| or >): collect indented lines after the key
+  const blockMatch = text.match(/^\s*generate_post_rules:\s*[|>][-+]?\s*\n((?:[ \t]+[^\n]*\n?)+)/m);
+  if (blockMatch) {
+    const lines = blockMatch[1].split('\n').filter(l => l.trim());
+    const indent = lines[0]?.match(/^(\s+)/)?.[1]?.length ?? 0;
+    return lines.map(l => l.slice(indent)).join('\n').trim();
+  }
+  // Single-line (quoted or bare)
   const m = text.match(/^\s*generate_post_rules:\s*["']?(.*?)["']?\s*$/m);
   return m ? m[1].trim() : "";
 }
