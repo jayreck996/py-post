@@ -11,6 +11,26 @@ REQUIRED FORMAT FOR EACH ASSET ENTRY:
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:REDWOLF 2026-12-09 14:10 → week 50 media generated (post-067 to post-072)
+
+Rows from XLS `e736abf` (09 Dec). Same type scale, footer "New Zealand". All 1080x1350.
+
+| Item | Media |
+|---|---|
+| post-067 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-067-pre-shutdown-alarm-checks.gif (7.9s loop) |
+| post-068 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-068-security-network-patching.png |
+| post-069 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-069-lowest-tender.png |
+| post-070 | mp4 (recruitment video): placeholder, URL left blank |
+| post-071 | https://raw.githubusercontent.com/jayreck996/PDF/main/PY-POST/REDWOLF/post-071-tender-checklist.pdf (+ IMG post-071-tender-slide-1..5.png) |
+| post-072 | jpg (real lobby photo for poll): placeholder, URL left blank |
+
+**Notes:** No sources on the rows; graphics restate post copy. post-068 diagram is generic (security VLAN behind a firewall), no client network. post-071 slide 5 PSR item worded as in the copy.
+
+**Verify before publishing:**
+- post-067 is the fourth pre-shutdown alarm checklist in three weeks (post-049 w48, post-056 w49 first batch, post-056 w49 replaced). Consider swapping it or dropping one.
+- post-071 says "Red Wolf is an NZSA member": membership vs accreditation wording still unconfirmed (open since week 41).
+- post-069 and post-071 both target 2027 tenders; post-071 overlaps post-023 (week 45 procurement checklist).
+
 ## ASSET:REDWOLF 2026-12-02 14:45 → week 49 media regenerated for replaced rows (post-055 to post-060)
 
 Pipeline replaced week 49 at 14:27 (XLS `8c00914`, replace now defaults to true): 6 rows instead of 12. Media from the 13:53 entry removed from IMG/PDF (none referenced any more). New media:
