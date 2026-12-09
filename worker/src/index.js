@@ -331,6 +331,7 @@ export default {
       const authorize = new URL("https://github.com/login/oauth/authorize");
       authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
       authorize.searchParams.set("redirect_uri", `${url.origin}/auth/callback`);
+      authorize.searchParams.set("scope", "repo");
       authorize.searchParams.set("state", state);
       return Response.redirect(authorize.toString(), 302);
     }
