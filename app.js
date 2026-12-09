@@ -94,8 +94,7 @@ function mediaLink(row) {
             <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
   if (/\.pdf$/i.test(url)) {
-    const viewer = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
-    return `<div class="media-box"><iframe class="pdf-preview" src="${viewer}" frameborder="0"></iframe><span class="media-type-badge">PDF</span></div>
+    return `<div class="media-box"><iframe class="pdf-preview" src="${url}" frameborder="0"></iframe><span class="media-type-badge">PDF</span></div>
             <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
   if (/\.mp4$/i.test(url)) {
