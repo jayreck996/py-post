@@ -15,6 +15,18 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-09 → E2E pipeline verified; OAuth scope fix; PDF.js viewer; CONTENT_REPLACE default
+
+**E2E pipeline verified.** fetch-linkedin ran successfully for both ASIS and REDWOLF (run `48003262103`). The `workflow_run` trigger fired generate-content automatically on completion (run `48004393299`) — both clients passed including Worker token minting and Mac mini generation. A second generate-content run (`48198620399`) was triggered after the CONTENT_REPLACE fix and also passed.
+
+**CONTENT_REPLACE default fix.** `generate-content.yml` changed `CONTENT_REPLACE: ${{ github.event.inputs.replace }}` to `${{ github.event.inputs.replace || 'true' }}`. When triggered via `workflow_run` there is no input, so the old code appended rather than replaced the week's rows. The fix makes replace the default for all trigger paths.
+
+**PDF viewer replaced with PDF.js.** The original Google Docs Viewer iframe showed an unwanted "Save to local computer" prompt. Replaced first with a bare `<iframe src="url">`, then replaced again with PDF.js (Mozilla, v3.11.174 from cdnjs). PDF.js fetches the PDF bytes in JavaScript and renders page 1 to a `<canvas>` element — no iframe, no Google dependency, no download prompt. Falls back gracefully (canvas stays blank, download link remains) if the fetch fails.
+
+**OAuth scope fix for collaborator login.** The Worker's `/auth/login` handler never set a `scope` parameter on the GitHub OAuth authorize redirect. Tokens issued without scope can only read public repos; `jayreck996/XLS` is private, so collaborator sessions received a 404 from GitHub that the Worker returned as a 502. Added `scope=repo` to the authorize URL. Worker redeployed as version `6ff985d9`. Existing sessions need to be cleared and re-authorised to pick up the new scope. Collaborators also require direct access to `jayreck996/XLS` (at minimum read; write for feedback submission) — IMG and PDF repos are public so no additional access is needed for media previews.
+
+**Node.js 20 deprecation annotation.** All workflow runs show a warning that `actions/checkout@v4` and `actions/setup-python@v5` target Node.js 20, which GitHub is deprecating. Not a blocker; fix is bumping to `actions/checkout@v5` and `actions/setup-python@v6` when convenient.
+
 ## ASSET:md-post 2026-12-08 → Credential cleanup; media type validation; multiline rules support
 
 Removed `DATA_APP_PRIVATE_KEY` (secret) and `DATA_APP_ID` (variable) from GitHub Actions — both are now dead since the Worker handles all GitHub App token minting. `HF_TOKEN` was also removed as it had no remaining workflow references. Seven secrets remain, all actively used: the per-client URL and listener shared secret pairs for ASIS and REDWOLF, plus `SERVER_SHARED_SECRET` for Worker auth.
