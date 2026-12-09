@@ -1,3 +1,18 @@
+async function renderPdf(url, canvasId) {
+  if (!window.pdfjsLib) return;
+  try {
+    const pdf = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
+    const page = await pdf.getPage(1);
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const containerWidth = canvas.parentElement?.clientWidth || 300;
+    const viewport = page.getViewport({ scale: containerWidth / page.getViewport({ scale: 1 }).width });
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  } catch { /* canvas stays blank; download link still works */ }
+}
+
 const { title: _clientTitle = "Review" } = window.__MD_CFG__ || {};
 const CLIENT = _clientTitle === "Red Wolf" ? "REDWOLF" : "ASIS";
 const API_URL = "https://py-post.jayreck996.workers.dev";
@@ -94,7 +109,9 @@ function mediaLink(row) {
             <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
   if (/\.pdf$/i.test(url)) {
-    return `<div class="media-box"><iframe class="pdf-preview" src="${url}" frameborder="0"></iframe><span class="media-type-badge">PDF</span></div>
+    const cid = `pdf-${Math.random().toString(36).slice(2, 9)}`;
+    setTimeout(() => renderPdf(url, cid), 0);
+    return `<div class="media-box"><canvas id="${cid}" class="pdf-canvas"></canvas><span class="media-type-badge">PDF</span></div>
             <div class="post-media"><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   }
   if (/\.mp4$/i.test(url)) {
