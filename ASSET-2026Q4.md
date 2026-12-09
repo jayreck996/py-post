@@ -15,6 +15,14 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-09 → Collaborator login fixed (GitHub App made public)
+
+**Root cause identified.** The py-post GitHub App was set to **private** (owner-only). When collaborator `reckiereck` visited the OAuth authorize URL, GitHub returned 404 — private apps block the OAuth flow entirely for non-owners. This was confirmed via the collaborator's browser network log showing `GET /login/oauth/authorize?client_id=Iv23lioTN4kIcyRcuNYz → 404`. The previously added `scope=repo` fix was correct but irrelevant until this gate was opened.
+
+**Fix applied.** The GitHub App was made **public** via Settings → Developer Settings → GitHub Apps → py-post → Advanced → "Make public". This allows any GitHub user to reach the OAuth authorization screen. Data access remains controlled at the Worker layer: the collaborator's user token is used to call the GitHub API; if the token cannot read `jayreck996/XLS` the Worker returns a 502. Making the app public does not expose any data.
+
+**config.js files not tracked.** `REDWOLF/config.js` and `ASIS/config.js` exist locally (each sets a client-specific `window.__MD_REDWOLF__` / `window.__MD_ASIS__` sentinel) but are not committed to git, so the collaborator's browser logs a 404 for both. The `onerror="void 0"` on the script tags suppresses the error and the app functions correctly without them — client identity is derived from the URL hash, not from these files.
+
 ## ASSET:md-post 2026-12-09 → E2E pipeline verified; OAuth scope fix; PDF.js viewer; CONTENT_REPLACE default
 
 **E2E pipeline verified.** fetch-linkedin ran successfully for both ASIS and REDWOLF (run `48003262103`). The `workflow_run` trigger fired generate-content automatically on completion (run `48004393299`) — both clients passed including Worker token minting and Mac mini generation. A second generate-content run (`48198620399`) was triggered after the CONTENT_REPLACE fix and also passed.
