@@ -138,7 +138,7 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
           CONTENT_WEEK: ${{ steps.week.outputs.num }}
-          CONTENT_REPLACE: ${{ github.event.inputs.replace }}
+          CONTENT_REPLACE: ${{ github.event.inputs.replace || 'true' }}
           QUARTER: ${{ steps.cfg.outputs.quarter }}
           POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
