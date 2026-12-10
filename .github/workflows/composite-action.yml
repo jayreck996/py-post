@@ -1,4 +1,4 @@
-name: fetch-linkedin
+name: composite-action
 
 # Step 1a + 1b: LinkedIn cache refresh and subtype value refresh.
 # Implementation in YML composite action per client.

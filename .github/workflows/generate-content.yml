@@ -5,7 +5,7 @@ name: generate-content
 
 on:
   workflow_run:
-    workflows: ["fetch-linkedin"]
+    workflows: ["composite-action"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
