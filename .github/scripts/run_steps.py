@@ -72,18 +72,27 @@ def main():
     parser.add_argument('--phase')
     parser.add_argument('--plan', action='store_true')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--full-cycle', action='store_true', help='Hand checkout, execution and publishing to YML')
     args = parser.parse_args()
     client = args.client.upper()
     if not re.fullmatch(r'[A-Z0-9_-]+', client):
         parser.error('client must be a single client name')
     document = read_document(client)
     selected = collect_steps(document, args.workflow, args.phase)
+    if not args.full_cycle:
+        selected = [step for step in selected if not step.get('handler')]
+    elif document['execution_version'] != 2:
+        raise ValueError('Full-cycle execution requires execution_version: 2')
     if args.plan:
         print(json.dumps(selected, ensure_ascii=False))
         return
     environment = configured_environment(document, client, os.environ)
     environment['PIPELINE_PATH'] = str(find_yml(client))
-    count = execute(document, selected, Path.cwd().resolve(), environment, args.dry_run)
+    if args.full_cycle:
+        from lifecycle_driver import drive
+        count = drive(document, selected, Path.cwd().resolve(), environment, args.dry_run)
+    else:
+        count = execute(document, selected, Path.cwd().resolve(), environment, args.dry_run)
     if not count:
         print('[steps] All selected steps are disabled', file=sys.stderr)
 

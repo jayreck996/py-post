@@ -99,7 +99,7 @@ def validate_path(value: str, prefix: str, client: str, label: str) -> str:
 
 def required_repositories_str(cfg: dict, step: str, document=None) -> str:
     repositories = cfg.get("repositories", {})
-    if document and document.get("execution_version") == 1 and step != "update_feedback":
+    if document and document.get("execution_version") in (1, 2) and step != "update_feedback":
         keys = ["yml"]
         for leaf in collect_steps(document, step):
             for key in leaf['repositories']:

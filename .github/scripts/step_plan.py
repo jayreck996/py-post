@@ -3,8 +3,8 @@ from pathlib import PurePosixPath
 
 
 def collect_steps(document, workflow=None, phase=None):
-    if type(document.get('execution_version')) is not int or document['execution_version'] != 1:
-        raise ValueError('Executable steps require execution_version: 1')
+    if type(document.get('execution_version')) is not int or document['execution_version'] not in (1, 2):
+        raise ValueError('Executable steps require execution_version: 1 or 2')
     groups = document.get('steps')
     if not isinstance(groups, list) or not groups:
         raise ValueError('steps must be a nonempty list')
@@ -30,24 +30,28 @@ def collect_steps(document, workflow=None, phase=None):
             raise ValueError(f'{identifier}.instructions must be a list of text instructions')
         instructions = [*instructions, *extra]
         if 'substeps' in node:
-            if 'script' in node or not isinstance(node['substeps'], list) or not node['substeps']:
+            if 'script' in node or 'handler' in node or not isinstance(node['substeps'], list) or not node['substeps']:
                 raise ValueError(f'{identifier} must have either a script or nonempty substeps')
             for child in node['substeps']:
                 walk(child, owner, step_phase, enabled, instructions)
             return
-        script = node.get('script')
-        if not isinstance(script, str):
-            raise ValueError(f'{identifier} is not executable: script is required')
-        path = PurePosixPath(script)
-        if path.is_absolute() or '..' in path.parts or path.suffix != '.py':
-            raise ValueError(f'{identifier}.script must be a relative Python file')
+        script, handler = node.get('script'), node.get('handler')
+        if handler is not None:
+            if document['execution_version'] != 2 or script is not None or handler not in ('checkout', 'publish', 'update_issues'):
+                raise ValueError(f'{identifier}: unknown or ambiguous lifecycle handler')
+        else:
+            if not isinstance(script, str):
+                raise ValueError(f'{identifier} is not executable: script is required')
+            path = PurePosixPath(script)
+            if path.is_absolute() or '..' in path.parts or path.suffix != '.py':
+                raise ValueError(f'{identifier}.script must be a relative Python file')
         required = node.get('repositories')
         if not isinstance(required, list) or any(not isinstance(key, str) for key in required):
             raise ValueError(f'{identifier}.repositories must be a list')
         if set(required) - repositories.keys():
             raise ValueError(f'{identifier} references an unknown repository')
-        result.append({'id': identifier, 'name': node.get('name', identifier),
-                       'workflow': owner, 'phase': step_phase, 'script': script,
+        result.append({**node, 'id': identifier, 'name': node.get('name', identifier),
+                       'workflow': owner, 'phase': step_phase, 'script': script, 'handler': handler,
                        'repositories': required, 'enabled': enabled, 'instructions': instructions})
 
     for group in groups:
