@@ -73,12 +73,9 @@ class ContentConfigTests(unittest.TestCase):
             with self.subTest(setting=setting), self.assertRaises(ValueError):
                 validate_content(setting)
 
-    def test_checkout_requirements_follow_runner_operations(self):
+    def test_checkout_requirements_follow_client_workflow_settings(self):
         config = client_document()['config']
-        config['runner'] = {
-            'sequences': {'content': ['generate_content']},
-            'operations': {'generate_content': {'repositories': ['xls', 'img']}},
-        }
+        config['workflows']['generate_content'] = ['yml', 'xls', 'img']
         self.assertEqual(pipeline_config.required_repositories_str(config, 'generate_content'), 'yml xls img')
 
     def test_invalid_yaml_shapes_and_rules_fail(self):
@@ -115,20 +112,18 @@ class ContentConfigTests(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
-    def test_workflow_loader_uses_the_shared_yml_resolver(self):
+    def test_client_loader_does_not_import_a_shared_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             previous = Path.cwd()
             try:
                 os.chdir(directory)
                 path = Path('YML/PY-POST/ASIS/YML.yml')
                 path.parent.mkdir(parents=True)
-                path.write_text('extends: ../YML.yml\nconfig: {client: ASIS}\n')
-                with self.assertRaisesRegex(ValueError, 'inheritance requires'):
-                    pipeline_config.load_config('ASIS')
+                path.write_text('config: {client: ASIS, quarter: 2026Q4}\n')
                 helper = Path('YML/.github/scripts/pipeline_document.py')
                 helper.parent.mkdir(parents=True)
-                helper.write_text("def load_document(path):\n    return {'config': {'quarter': 'shared setting'}}\n")
-                self.assertEqual(pipeline_config.load_config('ASIS')['quarter'], 'shared setting')
+                helper.write_text("raise RuntimeError('Shared runner must not be imported')\n")
+                self.assertEqual(pipeline_config.load_config('ASIS')['quarter'], '2026Q4')
             finally:
                 os.chdir(previous)
 

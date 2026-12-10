@@ -55,7 +55,7 @@ def load_content(path):
 
 
 def content_from_config(config):
-    """Validate the effective client config after shared defaults have been merged."""
+    """Validate settings from the client's standalone configuration."""
     if not isinstance(config, dict):
         raise ValueError('Client config must be a mapping')
     settings = validate_content(config.get('content', {}))

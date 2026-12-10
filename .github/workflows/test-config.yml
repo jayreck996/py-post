@@ -43,7 +43,7 @@ jobs:
             | jq -er .token)
           echo "::add-mask::$token"
           echo "token=$token" >> "$GITHUB_OUTPUT"
-      - name: Check out shared runner
+      - name: Check out client settings
         if: github.event_name != 'pull_request'
         uses: actions/checkout@v4
         with:
@@ -51,15 +51,11 @@ jobs:
           ref: main
           path: YML
           token: ${{ steps.pipeline_token.outputs.token }}
-      - name: Validate live YML pipelines against local Python scripts
+      - name: Validate standalone client configurations
         if: github.event_name != 'pull_request'
-        env:
-          CONTENT_WEEK: '50'
         run: |
           for client in ASIS REDWOLF; do
-            python .github/scripts/pipeline_config.py "$client" generate_content
-            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --sequence weekly_content --dry-run
-            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --sequence media --dry-run
-            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --operation generate_issue_body --only --dry-run
-            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --operation tree_mermaid --only --dry-run
+            for operation in fetch_linkedin generate_content generate_media update_tree_mermaid; do
+              python .github/scripts/pipeline_config.py "$client" "$operation"
+            done
           done

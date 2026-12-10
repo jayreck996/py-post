@@ -123,6 +123,13 @@ jobs:
             echo "num=$(python3 -c 'from datetime import date; print(date.today().isocalendar()[1])')" >> $GITHUB_OUTPUT
           fi
 
+      - name: Refresh subtype values from feedback
+        env:
+          CLIENT: ${{ matrix.client }}
+          POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
+          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
+        run: python3 .github/scripts/update_tree_values.py
+
       - name: Generate posts via Mac mini
         env:
           CLIENT: ${{ matrix.client }}
@@ -137,9 +144,11 @@ jobs:
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
           LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
           GENERATE_POST_SKILL_PATH: ${{ steps.cfg.outputs.generate_post_skill_path }}
+          CONTENT_SETTINGS: ${{ steps.cfg.outputs.content_settings }}
+          GENERATE_POST_RULES: ${{ steps.cfg.outputs.generate_post_rules }}
           PIPELINE_PATH: ${{ steps.cfg.outputs.pipeline_path }}
           SLUG_ORDER: ${{ steps.cfg.outputs.slug_order }}
-        run: python3 YML/.github/scripts/run_pipeline.py --pipeline "${{ steps.cfg.outputs.pipeline_path }}" --sequence content --completed fetch_linkedin
+        run: python3 .github/scripts/gen_posts.py
 
       - name: Publish generated posts and tree
         env:
@@ -162,7 +171,7 @@ jobs:
           ASSET_LOG_PATH: ${{ steps.cfg.outputs.asset_log_path }}
           CONTENT_WEEK: ${{ steps.week.outputs.num }}
           SLUG_ORDER: ${{ steps.cfg.outputs.slug_order }}
-        run: python3 YML/.github/scripts/run_pipeline.py --pipeline "${{ steps.cfg.outputs.pipeline_path }}" --operation generate_issue_body --only > /tmp/issue_body.md
+        run: python3 .github/scripts/gen_pr_body.py ${{ steps.week.outputs.num }} > /tmp/issue_body.md
 
       - name: Open issue
         env:

@@ -148,7 +148,7 @@ jobs:
           DOCUMENT_DIR: ${{ steps.cfg.outputs.document_dir }}
           IMAGE_BASE_URL: ${{ steps.cfg.outputs.image_base_url }}
           DOCUMENT_BASE_URL: ${{ steps.cfg.outputs.document_base_url }}
-        run: python3 YML/.github/scripts/run_pipeline.py --pipeline "${{ steps.cfg.outputs.pipeline_path }}" --operation generate_media --only
+        run: python3 .github/scripts/gen_media.py
 
       - name: Publish media in shared repositories
         if: ${{ steps.cfg.outputs.media_mode == 'shared_repositories' }}

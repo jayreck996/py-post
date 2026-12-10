@@ -26,7 +26,7 @@ LOG_FILE   = Path(os.environ["LINKEDIN_CACHE_PATH"])
 SKILL_PATH = Path(os.environ["GENERATE_POST_SKILL_PATH"])
 SLUG_ORDER = json.loads(os.environ["SLUG_ORDER"])
 
-# The YML runner loads client settings and passes them to this Python operation.
+# The workflow loads client YML settings and passes them to this Python operation.
 CONTENT = validate_content(json.loads(os.environ.get("CONTENT_SETTINGS", "{}")))
 GENERATE_POST_RULES = os.environ.get("GENERATE_POST_RULES", "").strip()
 

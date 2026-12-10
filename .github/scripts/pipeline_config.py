@@ -12,7 +12,6 @@ Outputs are written to $GITHUB_OUTPUT (or printed to stdout if not set).
 All explicit file paths and the repositories required by the selected step are emitted.
 """
 
-import importlib.util
 import json
 import os
 import sys
@@ -49,18 +48,8 @@ def find_yml(client: str) -> Path:
 
 def load_config(client: str) -> dict:
     path = find_yml(client)
-    shared_loader = Path("YML/.github/scripts/pipeline_document.py")
-    if shared_loader.is_file():
-        spec = importlib.util.spec_from_file_location("yml_pipeline_document", shared_loader)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        data = module.load_document(path)
-    else:
-        # Keep standalone/legacy clients usable without shared pipeline inheritance.
-        with open(path, encoding="utf-8") as source:
-            data = yaml.safe_load(source)
-        if isinstance(data, dict) and "extends" in data:
-            raise ValueError("Client inheritance requires YML/.github/scripts/pipeline_document.py")
+    with open(path, encoding="utf-8") as source:
+        data = yaml.safe_load(source)
     if not isinstance(data, dict):
         raise ValueError(f"{path} must contain a YAML mapping")
     cfg = data.get("config")
@@ -105,22 +94,7 @@ def validate_path(value: str, prefix: str, client: str, label: str) -> str:
 
 def required_repositories_str(cfg: dict, step: str) -> str:
     repositories = cfg.get("repositories", {})
-    runner = cfg.get("runner", {})
-    sequence = {
-        "fetch_linkedin": "linkedin",
-        "generate_content": "content",
-        "generate_media": "media",
-        "update_tree_mermaid": "diagrams",
-    }.get(step)
-    if sequence and sequence in runner.get("sequences", {}):
-        keys = ["yml"]
-        for operation in runner["sequences"][sequence]:
-            for key in runner["operations"][operation].get("repositories", []):
-                if key not in keys:
-                    keys.append(key)
-    else:
-        # Preserve compatibility until an existing client adopts runner sequences.
-        keys = cfg.get("workflows", {}).get(step)
+    keys = cfg.get("workflows", {}).get(step)
     if not keys:
         raise ValueError(f"config.workflows.{step} is required")
     unknown = [key for key in keys if key not in repositories]

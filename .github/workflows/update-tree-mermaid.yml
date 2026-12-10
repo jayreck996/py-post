@@ -99,7 +99,7 @@ jobs:
         env:
           CLIENT: ${{ matrix.client }}
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-        run: python3 YML/.github/scripts/run_pipeline.py --pipeline "${{ steps.cfg.outputs.pipeline_path }}" --operation tree_mermaid --only > /tmp/mermaid.md
+        run: python3 .github/scripts/gen_tree_mermaid.py > /tmp/mermaid.md
 
       - name: Update Mermaid section in open issues for ${{ matrix.client }}
         env:
