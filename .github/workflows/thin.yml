@@ -1,10 +1,10 @@
-name: composite-action
+name: thin
 
-# py-post owns: schedule, job topology, Worker token minting, YML checkout, secret resolution
-# YML repo owns: per-client execution logic (composite actions at .github/actions/PY-POST/<CLIENT>/)
-#   each composite action runs pipeline_config.py → checks out data repos → executes step → publishes
-# Python scripts (fetch_linkedin_cache.py, gen_posts.py, gen_media.py, etc.) live in py-post, called by YML actions
-# Pipeline config (repo paths, secret names, content settings) lives in YML/<CLIENT>/YML.yml
+# thin caller — mirrors py-rss daily.yml pattern
+# py-post owns: schedule, job topology, Worker token minting, YML checkout, per-client secret values
+# YML repo owns: full execution cycle (composite actions at .github/actions/PY-POST/<CLIENT>/)
+#   setup-python → pip install → pipeline_config.py → repo checkouts → script execution → publish
+# Python scripts live in py-post; pipeline config lives in YML/PY-POST/<CLIENT>/YML.yml
 
 on:
   schedule:

@@ -2,7 +2,7 @@ name: generate-content
 
 on:
   workflow_run:
-    workflows: ["composite-action"]
+    workflows: ["thin"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
