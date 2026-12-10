@@ -122,13 +122,6 @@ jobs:
             echo "num=$(python3 -c 'from datetime import date; print(date.today().isocalendar()[1])')" >> $GITHUB_OUTPUT
           fi
 
-      - name: Refresh subtype values from feedback
-        env:
-          CLIENT: ${{ matrix.client }}
-          POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
-          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-        run: python3 .github/scripts/update_tree_values.py
-
       - name: Generate posts via Mac mini
         env:
           CLIENT: ${{ matrix.client }}
@@ -147,7 +140,7 @@ jobs:
           GENERATE_POST_RULES: ${{ steps.cfg.outputs.generate_post_rules }}
           PIPELINE_PATH: ${{ steps.cfg.outputs.pipeline_path }}
           SLUG_ORDER: ${{ steps.cfg.outputs.slug_order }}
-        run: python3 .github/scripts/gen_posts.py
+        run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow generate_content
 
       - name: Publish generated posts and tree
         env:

@@ -191,6 +191,12 @@ class GenerationTests(unittest.TestCase):
         from datetime import date
         self.assertEqual((date.fromisoformat(end) - date.fromisoformat(start)).days, 3)
 
+    def test_executable_step_instructions_reach_the_generation_prompt(self):
+        with patch.dict(os.environ, {'STEP_INSTRUCTIONS': '["Select an unused angle", "Write the configured batch"]'}):
+            payload = self.module.build_payload(50, [], {})
+        self.assertIn('Select an unused angle', payload['systemPrompt'])
+        self.assertIn('Write the configured batch', payload['systemPrompt'])
+
     def test_validation_follows_yml_instead_of_six_post_defaults(self):
         self.module.validate_posts(self.posts)
         with patch.dict(self.module.CONTENT, {'prohibit_double_hyphens': True}):

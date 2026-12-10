@@ -116,7 +116,7 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
           LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
-        run: python3 .github/scripts/fetch_linkedin_cache.py
+        run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow fetch_linkedin --phase fetch
 
       - name: Publish updated LOG cache
         env:
@@ -216,7 +216,7 @@ jobs:
           CLIENT: ${{ matrix.client }}
           POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
           TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-        run: python3 .github/scripts/update_tree_values.py
+        run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow fetch_linkedin --phase refresh
 
       - name: Publish updated tree
         env:

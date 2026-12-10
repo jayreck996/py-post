@@ -148,7 +148,7 @@ jobs:
           DOCUMENT_DIR: ${{ steps.cfg.outputs.document_dir }}
           IMAGE_BASE_URL: ${{ steps.cfg.outputs.image_base_url }}
           DOCUMENT_BASE_URL: ${{ steps.cfg.outputs.document_base_url }}
-        run: python3 .github/scripts/gen_media.py
+        run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow generate_media
 
       - name: Publish media in shared repositories
         if: ${{ steps.cfg.outputs.media_mode == 'shared_repositories' }}

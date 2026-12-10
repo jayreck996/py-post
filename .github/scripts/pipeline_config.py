@@ -27,6 +27,7 @@ except ImportError:
     import yaml
 
 from content_config import content_from_config
+from step_plan import collect_steps
 
 
 STEPS = {
@@ -46,16 +47,20 @@ def find_yml(client: str) -> Path:
     raise FileNotFoundError(f"No YML file found at YML/{client}/YML.yml or YML/PY-POST/{client}/YML.yml")
 
 
-def load_config(client: str) -> dict:
+def read_document(client: str) -> dict:
     path = find_yml(client)
     with open(path, encoding="utf-8") as source:
         data = yaml.safe_load(source)
     if not isinstance(data, dict):
         raise ValueError(f"{path} must contain a YAML mapping")
     cfg = data.get("config")
-    if not cfg:
+    if not isinstance(cfg, dict) or not cfg:
         raise ValueError(f"{path} has no 'config:' block — add one before using pipeline_config.py")
-    return cfg
+    return data
+
+
+def load_config(client: str) -> dict:
+    return read_document(client)["config"]
 
 
 def emit(outputs: dict[str, str]) -> None:
@@ -92,9 +97,16 @@ def validate_path(value: str, prefix: str, client: str, label: str) -> str:
     return value
 
 
-def required_repositories_str(cfg: dict, step: str) -> str:
+def required_repositories_str(cfg: dict, step: str, document=None) -> str:
     repositories = cfg.get("repositories", {})
-    keys = cfg.get("workflows", {}).get(step)
+    if document and document.get("execution_version") == 1 and step != "update_feedback":
+        keys = ["yml"]
+        for leaf in collect_steps(document, step):
+            for key in leaf['repositories']:
+                if key not in keys:
+                    keys.append(key)
+    else:
+        keys = cfg.get("workflows", {}).get(step)
     if not keys:
         raise ValueError(f"config.workflows.{step} is required")
     unknown = [key for key in keys if key not in repositories]
@@ -129,7 +141,8 @@ def main() -> None:
         print(f"Unknown step {step!r}. Valid: {', '.join(sorted(STEPS))}", file=sys.stderr)
         sys.exit(1)
 
-    cfg   = load_config(client)
+    document = read_document(client)
+    cfg = document["config"]
     files = cfg.get("files", {})
     media = cfg.get("media", {})
     secs  = cfg.get("secrets", {})
@@ -166,7 +179,7 @@ def main() -> None:
         "linkedin_cache_path": linkedin_cache_path,
         "pipeline_path": pipeline_path,
         "asset_log_path": asset_log_path,
-        "required_repositories": required_repositories_str(cfg, step),
+        "required_repositories": required_repositories_str(cfg, step, document),
         # secret names (resolved dynamically in GHA with secrets[name])
         "secret_linkedin_fetch_url":        secs.get("linkedin_fetch_url", ""),
         "secret_generate_content_url":      secs.get("generate_content_url", ""),

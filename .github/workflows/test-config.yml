@@ -57,5 +57,6 @@ jobs:
           for client in ASIS REDWOLF; do
             for operation in fetch_linkedin generate_content generate_media update_tree_mermaid; do
               python .github/scripts/pipeline_config.py "$client" "$operation"
+              python .github/scripts/run_steps.py --client "$client" --workflow "$operation" --dry-run
             done
           done

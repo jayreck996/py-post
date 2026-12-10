@@ -113,6 +113,9 @@ def load_system_prompt() -> str:
              + settings)
     if GENERATE_POST_RULES:
         text += "\n\n## Additional client rules from YML\n" + GENERATE_POST_RULES
+    instructions = json.loads(os.environ.get("STEP_INSTRUCTIONS", "[]"))
+    if instructions:
+        text += "\n\n## Executable YML step instructions\n" + "\n".join(f"- {item}" for item in instructions)
     return text
 
 
