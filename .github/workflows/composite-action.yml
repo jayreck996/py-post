@@ -1,7 +1,10 @@
 name: composite-action
 
-# Step 1a + 1b: LinkedIn cache refresh and subtype value refresh.
-# Implementation in YML composite action per client.
+# py-post owns: schedule, job topology, Worker token minting, YML checkout, secret resolution
+# YML repo owns: per-client execution logic (composite actions at .github/actions/PY-POST/<CLIENT>/)
+#   each composite action runs pipeline_config.py → checks out data repos → executes step → publishes
+# Python scripts (fetch_linkedin_cache.py, gen_posts.py, gen_media.py, etc.) live in py-post, called by YML actions
+# Pipeline config (repo paths, secret names, content settings) lives in YML/<CLIENT>/YML.yml
 
 on:
   schedule:
