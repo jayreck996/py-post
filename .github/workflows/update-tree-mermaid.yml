@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: "3.x"
       - run: pip install pyyaml -q
-      - uses: jayreck996/YML/.github/actions/PY-POST/ASIS@main
+      - uses: ./YML/.github/actions/PY-POST/ASIS
         with:
           step: update_tree_mermaid
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
@@ -73,7 +73,7 @@ jobs:
         with:
           python-version: "3.x"
       - run: pip install pyyaml -q
-      - uses: jayreck996/YML/.github/actions/PY-POST/REDWOLF@main
+      - uses: ./YML/.github/actions/PY-POST/REDWOLF
         with:
           step: update_tree_mermaid
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
