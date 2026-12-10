@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   asis:
-    if: ${{ (github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch') && (github.event.inputs.client == '' || github.event.inputs.client == 'ASIS') }}
+    if: ${{ (github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch') && (!github.event.inputs.client || github.event.inputs.client == 'ASIS') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +70,7 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
 
   redwolf:
-    if: ${{ (github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch') && (github.event.inputs.client == '' || github.event.inputs.client == 'REDWOLF') }}
+    if: ${{ (github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch') && (!github.event.inputs.client || github.event.inputs.client == 'REDWOLF') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   asis:
-    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'ASIS' }}
+    if: ${{ !github.event.inputs.client || github.event.inputs.client == 'ASIS' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +48,7 @@ jobs:
           server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
 
   redwolf:
-    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'REDWOLF' }}
+    if: ${{ !github.event.inputs.client || github.event.inputs.client == 'REDWOLF' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
