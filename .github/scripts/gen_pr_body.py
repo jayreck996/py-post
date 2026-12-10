@@ -201,9 +201,10 @@ def posts_para(week: int) -> str:
 def activity_para(week: int) -> str:
     end   = date.today()
     start = end - timedelta(days=7)
+    log_entries = _load_log_entries()
     active = []
     for slug in SLUG_ORDER:
-        d = _parse_latest_entry(slug)
+        d = log_entries.get(slug)
         if not d:
             continue
         week_posts = [
