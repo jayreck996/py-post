@@ -1,26 +1,19 @@
 name: fetch-linkedin
-
-# Step 1a: weekly LinkedIn cache refresh for all clients.
-# All paths, secret names, and shared repository lists are read from
-# YML/{CLIENT}/YML.yml via pipeline_config.py.
-
-on:
+'on':
   schedule:
-    - cron: "0 0 * * 0"
-      timezone: Pacific/Auckland
+  - cron: 0 0 * * 0
+    timezone: Pacific/Auckland
   workflow_dispatch:
     inputs:
       client:
-        description: 'Client to run (leave blank for all)'
+        description: Client to run (leave blank for all)
         required: false
       skip_fetch:
-        description: 'Skip step 1a and run only step 1b (refresh-values)'
+        description: Skip step 1a and run only step 1b (refresh-values)
         type: boolean
         default: false
-
 permissions:
   contents: write
-
 jobs:
   fetch:
     if: ${{ github.event.inputs.skip_fetch != 'true' }}
@@ -28,103 +21,59 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: ${{ (github.event.inputs.client != '' && fromJson(format('["{0}"]', github.event.inputs.client))) || fromJson('["REDWOLF","ASIS"]') }}
-
+        client: ${{ (github.event.inputs.client != '' && fromJson(format('["{0}"]', github.event.inputs.client))) || fromJson('["REDWOLF","ASIS"]')
+          }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Mint pipeline repository installation token
-        id: pipeline_token
-        env:
-          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
-        run: |
-          token=$(curl -sf \
-            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
-            | jq -r .token)
-          echo "token=$token" >> $GITHUB_OUTPUT
-
-      - name: Check out YML
-        uses: actions/checkout@v4
-        with:
-          repository: jayreck996/YML
-          ref: main
-          path: YML
-          fetch-depth: 0
-          token: ${{ steps.pipeline_token.outputs.token }}
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-
-      - name: Install pyyaml
-        run: pip install pyyaml -q
-
-      - name: Load pipeline config
-        id: cfg
-        run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} fetch_linkedin
-
-      - name: Check out JSON
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' json ') }}
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.cfg.outputs.json_repository }}
-          ref: main
-          path: ${{ steps.cfg.outputs.json_checkout_path }}
-          fetch-depth: 0
-          token: ${{ steps.pipeline_token.outputs.token }}
-
-      - name: Mint XLS installation token
-        id: data_token
-        env:
-          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
-        run: |
-          token=$(curl -sf \
-            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=read" \
-            | jq -r .token)
-          echo "token=$token" >> $GITHUB_OUTPUT
-
-      - name: Check out XLS
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' xls ') }}
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.cfg.outputs.xls_repository }}
-          ref: main
-          path: ${{ steps.cfg.outputs.xls_checkout_path }}
-          fetch-depth: 0
-          token: ${{ steps.data_token.outputs.token }}
-
-      - name: Check out LOG
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' log ') }}
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.cfg.outputs.log_repository }}
-          ref: main
-          path: ${{ steps.cfg.outputs.log_checkout_path }}
-          fetch-depth: 0
-          token: ${{ steps.pipeline_token.outputs.token }}
-
-      - name: Fetch LinkedIn snapshots
-        env:
-          CLIENT: ${{ matrix.client }}
-          LINKEDIN_FETCH_URL: ${{ secrets[steps.cfg.outputs.secret_linkedin_fetch_url] }}
-          LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
-          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
-          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-          LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
-        run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow fetch_linkedin --phase fetch
-
-      - name: Publish updated LOG cache
-        env:
-          CLIENT: ${{ matrix.client }}
-          LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
-        run: |
-          bash .github/scripts/publish-changes.sh LOG "chore(linkedin-cache): ${CLIENT} weekly snapshot" "${LINKEDIN_CACHE_PATH#LOG/}"
-
+    - uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Mint pipeline repository installation token
+      id: pipeline_token
+      env:
+        SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+      run: |
+        token=$(curl -sf \
+          -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+          "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
+          | jq -r .token)
+        echo "token=$token" >> $GITHUB_OUTPUT
+    - name: Check out YML
+      uses: actions/checkout@v4
+      with:
+        repository: jayreck996/YML
+        ref: main
+        path: YML
+        fetch-depth: 0
+        token: ${{ steps.pipeline_token.outputs.token }}
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.x
+    - name: Install pyyaml
+      run: pip install pyyaml -q
+    - name: Load pipeline config
+      id: cfg
+      run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} fetch_linkedin
+    - name: Mint XLS installation token
+      id: data_token
+      env:
+        SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+      run: |
+        token=$(curl -sf \
+          -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+          "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=read" \
+          | jq -r .token)
+        echo "token=$token" >> $GITHUB_OUTPUT
+    - name: Hand off full cycle to client YML
+      id: driver
+      env:
+        CLIENT: ${{ matrix.client }}
+        LINKEDIN_FETCH_URL: ${{ secrets[steps.cfg.outputs.secret_linkedin_fetch_url] }}
+        LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
+        CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
+        CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
+        PIPELINE_REPOSITORY_TOKEN: ${{ steps.pipeline_token.outputs.token }}
+        DATA_REPOSITORY_TOKEN: ${{ steps.data_token.outputs.token }}
+      run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow fetch_linkedin --phase fetch --full-cycle
   refresh-values:
     needs: fetch
     if: ${{ !cancelled() }}
@@ -132,95 +81,53 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: ${{ (github.event.inputs.client != '' && fromJson(format('["{0}"]', github.event.inputs.client))) || fromJson('["REDWOLF","ASIS"]') }}
-
+        client: ${{ (github.event.inputs.client != '' && fromJson(format('["{0}"]', github.event.inputs.client))) || fromJson('["REDWOLF","ASIS"]')
+          }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Mint pipeline repository installation token
-        id: pipeline_token
-        env:
-          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
-        run: |
-          token=$(curl -sf \
-            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
-            | jq -r .token)
-          echo "token=$token" >> $GITHUB_OUTPUT
-
-      - name: Check out YML
-        uses: actions/checkout@v4
-        with:
-          repository: jayreck996/YML
-          ref: main
-          path: YML
-          fetch-depth: 0
-          token: ${{ steps.pipeline_token.outputs.token }}
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-
-      - name: Install pyyaml
-        run: pip install pyyaml -q
-
-      - name: Load pipeline config
-        id: cfg
-        run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} fetch_linkedin
-
-      - name: Check out JSON
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' json ') }}
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.cfg.outputs.json_repository }}
-          ref: main
-          path: ${{ steps.cfg.outputs.json_checkout_path }}
-          fetch-depth: 0
-          token: ${{ steps.pipeline_token.outputs.token }}
-
-      - name: Mint XLS installation token
-        id: data_token
-        env:
-          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
-        run: |
-          token=$(curl -sf \
-            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=read" \
-            | jq -r .token)
-          echo "token=$token" >> $GITHUB_OUTPUT
-
-      - name: Check out XLS
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' xls ') }}
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.cfg.outputs.xls_repository }}
-          ref: main
-          path: ${{ steps.cfg.outputs.xls_checkout_path }}
-          fetch-depth: 0
-          token: ${{ steps.data_token.outputs.token }}
-
-      - name: Check out LOG
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' log ') }}
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.cfg.outputs.log_repository }}
-          ref: main
-          path: ${{ steps.cfg.outputs.log_checkout_path }}
-          fetch-depth: 0
-          token: ${{ steps.pipeline_token.outputs.token }}
-
-      - name: Refresh subtype values from feedback
-        env:
-          CLIENT: ${{ matrix.client }}
-          POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
-          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-        run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow fetch_linkedin --phase refresh
-
-      - name: Publish updated tree
-        env:
-          CLIENT: ${{ matrix.client }}
-          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-        run: |
-          bash .github/scripts/publish-changes.sh JSON "chore(step-1b): refresh ${CLIENT} subtype values from feedback" "${TREE_PATH#JSON/}"
+    - uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Mint pipeline repository installation token
+      id: pipeline_token
+      env:
+        SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+      run: |
+        token=$(curl -sf \
+          -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+          "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
+          | jq -r .token)
+        echo "token=$token" >> $GITHUB_OUTPUT
+    - name: Check out YML
+      uses: actions/checkout@v4
+      with:
+        repository: jayreck996/YML
+        ref: main
+        path: YML
+        fetch-depth: 0
+        token: ${{ steps.pipeline_token.outputs.token }}
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.x
+    - name: Install pyyaml
+      run: pip install pyyaml -q
+    - name: Load pipeline config
+      id: cfg
+      run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} fetch_linkedin
+    - name: Mint XLS installation token
+      id: data_token
+      env:
+        SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+      run: |
+        token=$(curl -sf \
+          -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+          "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=read" \
+          | jq -r .token)
+        echo "token=$token" >> $GITHUB_OUTPUT
+    - name: Hand off full cycle to client YML
+      id: driver
+      env:
+        CLIENT: ${{ matrix.client }}
+        PIPELINE_REPOSITORY_TOKEN: ${{ steps.pipeline_token.outputs.token }}
+        DATA_REPOSITORY_TOKEN: ${{ steps.data_token.outputs.token }}
+      run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow fetch_linkedin --phase refresh
+        --full-cycle

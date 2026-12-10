@@ -35,7 +35,7 @@ class LifecycleTests(unittest.TestCase):
                      'paths': [{'from': 'config.files.posts'}], 'message': 'content(w{CONTENT_WEEK}): {CLIENT}'},
                 ]}]}
         self.events = self.root / 'events'
-        self.environment = dict(os.environ, CLIENT='ASIS', CONTENT_WEEK='50', DATA_TOKEN='test-only-token', EVENTS=str(self.events))
+        self.environment = dict({k: v for k, v in os.environ.items() if k not in ('GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY')}, CLIENT='ASIS', CONTENT_WEEK='50', DATA_TOKEN='test-only-token', EVENTS=str(self.events))
 
     def test_checkout_script_and_publish_execute_in_yml_order(self):
         original = subprocess.run
