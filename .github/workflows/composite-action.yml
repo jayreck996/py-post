@@ -48,7 +48,7 @@ jobs:
       - name: Load pipeline config
         id: cfg
         run: python3 .github/scripts/pipeline_config.py ASIS fetch_linkedin
-      - uses: ./YML/.github/actions/PY-POST/ASIS
+      - uses: jayreck996/YML/.github/actions/PY-POST/ASIS@main
         with:
           step: fetch_linkedin
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
@@ -90,7 +90,7 @@ jobs:
       - name: Load pipeline config
         id: cfg
         run: python3 .github/scripts/pipeline_config.py REDWOLF fetch_linkedin
-      - uses: ./YML/.github/actions/PY-POST/REDWOLF
+      - uses: jayreck996/YML/.github/actions/PY-POST/REDWOLF@main
         with:
           step: fetch_linkedin
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}

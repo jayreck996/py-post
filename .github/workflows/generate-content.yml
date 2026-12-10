@@ -56,7 +56,7 @@ jobs:
       - name: Load pipeline config
         id: cfg
         run: python3 .github/scripts/pipeline_config.py ASIS generate_content
-      - uses: ./YML/.github/actions/PY-POST/ASIS
+      - uses: jayreck996/YML/.github/actions/PY-POST/ASIS@main
         with:
           step: generate_content
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
@@ -100,7 +100,7 @@ jobs:
       - name: Load pipeline config
         id: cfg
         run: python3 .github/scripts/pipeline_config.py REDWOLF generate_content
-      - uses: ./YML/.github/actions/PY-POST/REDWOLF
+      - uses: jayreck996/YML/.github/actions/PY-POST/REDWOLF@main
         with:
           step: generate_content
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
