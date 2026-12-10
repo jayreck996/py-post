@@ -1,62 +1,132 @@
 name: update-tree-mermaid
-'on':
-  workflow_dispatch: {}
+
+# Whenever a client's JSON tree changes on main, regenerates that client's
+# Mermaid block and replaces it in all matching open issues.
+# JSON path read from YML/{CLIENT}/YML.yml via pipeline_config.py.
+# Client matrix managed by jayreck996/YML .github/workflows/update-tree-mermaid.yml.
+
+on:
+  workflow_call:
+    inputs:
+      client:
+        required: true
+        type: string
+        description: 'Client to run (REDWOLF or ASIS)'
+  workflow_dispatch:
+    inputs:
+      client:
+        description: 'Client to run (REDWOLF or ASIS)'
+        required: true
+
 permissions:
   issues: write
+
 jobs:
   update:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        client:
-        - REDWOLF
-        - ASIS
+
     steps:
-    - uses: actions/checkout@v4
-      with:
-        token: ${{ github.token }}
-    - name: Mint pipeline repository installation token
-      id: pipeline_token
-      env:
-        SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
-      run: |
-        token=$(curl -sf \
-          -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-          "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
-          | jq -r .token)
-        echo "token=$token" >> $GITHUB_OUTPUT
-    - name: Check out YML
-      uses: actions/checkout@v4
-      with:
-        repository: jayreck996/YML
-        ref: main
-        path: YML
-        fetch-depth: 0
-        token: ${{ steps.pipeline_token.outputs.token }}
-    - uses: actions/setup-python@v5
-      with:
-        python-version: 3.x
-    - name: Install pyyaml
-      run: pip install pyyaml -q
-    - name: Load pipeline config
-      id: cfg
-      run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} update_tree_mermaid
-    - name: Mint XLS installation token
-      id: data_token
-      env:
-        SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
-      run: |
-        token=$(curl -sf \
-          -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-          "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=read" \
-          | jq -r .token)
-        echo "token=$token" >> $GITHUB_OUTPUT
-    - name: Hand off full cycle to client YML
-      id: driver
-      env:
-        CLIENT: ${{ matrix.client }}
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        PIPELINE_REPOSITORY_TOKEN: ${{ steps.pipeline_token.outputs.token }}
-        DATA_REPOSITORY_TOKEN: ${{ steps.data_token.outputs.token }}
-      run: python3 .github/scripts/run_steps.py --client "${{ matrix.client }}" --workflow update_tree_mermaid --full-cycle
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ github.token }}
+
+      - name: Mint pipeline repository installation token
+        id: pipeline_token
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
+
+      - name: Check out YML
+        uses: actions/checkout@v4
+        with:
+          repository: jayreck996/YML
+          ref: main
+          path: YML
+          fetch-depth: 0
+          token: ${{ steps.pipeline_token.outputs.token }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install pyyaml
+        run: pip install pyyaml -q
+
+      - name: Load pipeline config
+        id: cfg
+        run: python3 .github/scripts/pipeline_config.py ${{ inputs.client }} update_tree_mermaid
+
+      - name: Check out JSON
+        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' json ') }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.cfg.outputs.json_repository }}
+          ref: main
+          path: ${{ steps.cfg.outputs.json_checkout_path }}
+          fetch-depth: 0
+          token: ${{ steps.pipeline_token.outputs.token }}
+
+      - name: Mint XLS installation token
+        id: data_token
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=XLS&permission=read" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
+
+      - name: Check out XLS
+        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' xls ') }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.cfg.outputs.xls_repository }}
+          ref: main
+          path: ${{ steps.cfg.outputs.xls_checkout_path }}
+          fetch-depth: 0
+          token: ${{ steps.data_token.outputs.token }}
+
+      - name: Check out LOG
+        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' log ') }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.cfg.outputs.log_repository }}
+          ref: main
+          path: ${{ steps.cfg.outputs.log_checkout_path }}
+          fetch-depth: 0
+          token: ${{ steps.pipeline_token.outputs.token }}
+
+      - name: Generate Mermaid block for ${{ inputs.client }}
+        env:
+          CLIENT: ${{ inputs.client }}
+          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
+        run: python3 .github/scripts/gen_tree_mermaid.py > /tmp/mermaid.md
+
+      - name: Update Mermaid section in open issues for ${{ inputs.client }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLIENT: ${{ inputs.client }}
+          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
+        run: |
+          ISSUE_NUMBERS=$(gh issue list --state open --json number,body \
+            --jq ".[] | select(.body | contains(\"${TREE_PATH}\")) | .number")
+
+          for ISSUE in $ISSUE_NUMBERS; do
+            gh issue view "$ISSUE" --json body --jq '.body' > /tmp/issue_body.md
+
+            if ! grep -qF '<!-- TREE-START -->' /tmp/issue_body.md; then
+              continue
+            fi
+
+            python3 .github/scripts/replace_tree_section.py \
+              /tmp/issue_body.md /tmp/mermaid.md > /tmp/updated_body.md
+
+            gh issue edit "$ISSUE" --body-file /tmp/updated_body.md
+            echo "[${CLIENT}] Updated issue #${ISSUE} Mermaid block."
+          done
