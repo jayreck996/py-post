@@ -1,6 +1,6 @@
 name: Generate weekly content
 
-# Step 2: calls the Mac mini, appends 6 posts per client to XLS, opens an issue.
+# Step 2: calls the Mac mini, appends 6 posts per client to XLS.
 # All paths and secret names read from YML/{CLIENT}/YML.yml via pipeline_config.py.
 
 on:
@@ -23,7 +23,6 @@ on:
 
 permissions:
   contents: write
-  issues: write
 
 jobs:
   generate:
@@ -160,24 +159,3 @@ jobs:
           bash .github/scripts/publish-changes.sh XLS "content(w${WEEK}): ${CLIENT} append week ${WEEK} rows" "${POSTS_PATH#XLS/}"
           bash .github/scripts/publish-changes.sh JSON "content(w${WEEK}): ${CLIENT} update tree values" "${TREE_PATH#JSON/}"
 
-      - name: Generate issue body
-        env:
-          CLIENT: ${{ matrix.client }}
-          QUARTER: ${{ steps.cfg.outputs.quarter }}
-          POSTS_PATH: ${{ steps.cfg.outputs.posts_path }}
-          TREE_PATH: ${{ steps.cfg.outputs.tree_path }}
-          LINKEDIN_CACHE_PATH: ${{ steps.cfg.outputs.linkedin_cache_path }}
-          PIPELINE_PATH: ${{ steps.cfg.outputs.pipeline_path }}
-          ASSET_LOG_PATH: ${{ steps.cfg.outputs.asset_log_path }}
-          CONTENT_WEEK: ${{ steps.week.outputs.num }}
-          SLUG_ORDER: ${{ steps.cfg.outputs.slug_order }}
-        run: python3 .github/scripts/gen_pr_body.py ${{ steps.week.outputs.num }} > /tmp/issue_body.md
-
-      - name: Open issue
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CLIENT: ${{ matrix.client }}
-        run: |
-          WEEK=${{ steps.week.outputs.num }}
-          TITLE="content(w${WEEK}): ${CLIENT} week ${WEEK} batch"
-          gh issue create --title "$TITLE" --body-file /tmp/issue_body.md
