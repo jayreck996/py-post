@@ -20,7 +20,7 @@ CLIENT = os.environ.get("CLIENT", "REDWOLF").upper()
 QUARTER    = os.environ["QUARTER"]
 TABLE_PATH = Path(os.environ["POSTS_PATH"])
 TREE_PATH  = Path(os.environ["TREE_PATH"])
-JSONL_DIR  = Path(os.environ["LINKEDIN_CACHE_PATH"])
+LOG_FILE   = Path(os.environ["LINKEDIN_CACHE_PATH"])
 SKILL_PATH = Path(os.environ["GENERATE_POST_SKILL_PATH"])
 SLUG_ORDER = json.loads(os.environ["SLUG_ORDER"])
 
@@ -32,25 +32,29 @@ def week_num() -> int:
     return int(env) if env else date.today().isocalendar()[1]
 
 
-def parse_latest_jsonl_entry(slug: str) -> dict | None:
-    path = JSONL_DIR / f"{slug}.jsonl"
-    if not path.exists():
-        return None
-    for line in reversed(path.read_text(encoding="utf-8").splitlines()):
+def load_log_entries() -> dict[str, dict]:
+    entries: dict[str, dict] = {}
+    if not LOG_FILE.exists():
+        return entries
+    for line in LOG_FILE.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
         try:
-            return json.loads(line)
+            obj = json.loads(line)
         except json.JSONDecodeError:
             continue
-    return None
+        slug = obj.get("slug")
+        if slug:
+            entries[slug] = obj
+    return entries
 
 
 def load_connections(window_start: date, window_end: date) -> list[dict]:
+    log_entries = load_log_entries()
     connections = []
     for slug in SLUG_ORDER:
-        data = parse_latest_jsonl_entry(slug)
+        data = log_entries.get(slug)
         if not data:
             continue
         recent = [

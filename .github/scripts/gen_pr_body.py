@@ -19,7 +19,7 @@ CLIENT  = os.environ.get("CLIENT", "REDWOLF").upper()
 QUARTER = os.environ["QUARTER"]
 TABLE   = os.environ["POSTS_PATH"]
 TREE    = os.environ["TREE_PATH"]
-JSONL_DIR = Path(os.environ["LINKEDIN_CACHE_PATH"])
+LOG_FILE = Path(os.environ["LINKEDIN_CACHE_PATH"])
 ASSET   = os.environ["ASSET_LOG_PATH"]
 PIPE    = os.environ["PIPELINE_PATH"]
 SLUG_ORDER = json.loads(os.environ["SLUG_ORDER"])
@@ -48,27 +48,31 @@ def mermaid_block() -> str:
     ).strip()
 
 
-def _parse_latest_entry(slug: str) -> dict | None:
-    jsonl_path = JSONL_DIR / f"{slug}.jsonl"
-    if not jsonl_path.exists():
-        return None
-    for line in reversed(jsonl_path.read_text(encoding="utf-8").splitlines()):
+def _load_log_entries() -> dict[str, dict]:
+    entries: dict[str, dict] = {}
+    if not LOG_FILE.exists():
+        return entries
+    for line in LOG_FILE.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
         try:
-            return json.loads(line)
+            obj = json.loads(line)
         except json.JSONDecodeError:
             continue
-    return None
+        slug = obj.get("slug")
+        if slug:
+            entries[slug] = obj
+    return entries
 
 
 def connection_activity(week: int) -> str:
     end   = date.today()
     start = end - timedelta(days=7)
+    log_entries = _load_log_entries()
     blocks = []
     for slug in SLUG_ORDER:
-        data = _parse_latest_entry(slug)
+        data = log_entries.get(slug)
         if not data:
             continue
         week_posts = [
@@ -265,7 +269,7 @@ def gen_pr_body(week: int) -> str:
 
 {posts_table(week)}
 
-## Connection activity (`{JSONL_DIR}`)
+## Connection activity (`{LOG_FILE}`)
 
 {activity_para(week)}
 

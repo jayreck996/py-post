@@ -37,7 +37,7 @@ jobs:
         run: |
           token=$(curl -sf \
             -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
-            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,JSONL,IMG,PDF&permission=write" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
             | jq -r .token)
           echo "token=$token" >> $GITHUB_OUTPUT
 
@@ -92,13 +92,13 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.data_token.outputs.token }}
 
-      - name: Check out JSONL
-        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' jsonl ') }}
+      - name: Check out LOG
+        if: ${{ contains(format(' {0} ', steps.cfg.outputs.required_repositories), ' log ') }}
         uses: actions/checkout@v4
         with:
-          repository: ${{ steps.cfg.outputs.jsonl_repository }}
+          repository: ${{ steps.cfg.outputs.log_repository }}
           ref: main
-          path: ${{ steps.cfg.outputs.jsonl_checkout_path }}
+          path: ${{ steps.cfg.outputs.log_checkout_path }}
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
 

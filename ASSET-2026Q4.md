@@ -15,6 +15,16 @@ Per-client history is also maintained in REDWOLF/ASSET-2026Q4.md and ASIS/ASSET-
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:md-post 2026-12-10 → LinkedIn cache migrated from JSONL repo to LOG repo
+
+**Why.** The LinkedIn fetch cache lived in a dedicated single-purpose `jayreck996/JSONL` repo as one `{slug}.jsonl` file per connection, appended indefinitely. Consolidated into the shared pipeline-log repo `jayreck996/LOG` as one file per client: `LOG/PY-POST/{CLIENT}/LOG.log`. Removes a dedicated repo from the GitHub App install list and bounds the cache size.
+
+**New format.** `LOG.log` is append-nothing/replace-latest: one compact JSON line per slug, each line carrying an injected `slug` key. `fetch_linkedin_cache.py` now reads the existing file, overwrites the entry for each slug it successfully fetched this run, and preserves the prior entry for any slug whose fetch failed — then writes the whole file back. The file therefore holds exactly one line per slug forever (bounded), never grows unbounded, and stays well under GitHub's 1 MB Contents API limit.
+
+**Code changes (py-post).** `fetch_linkedin_cache.py` (`append_entry` → `read_log`/`write_log` merge), `gen_posts.py` and `gen_pr_body.py` (per-slug file reads → single-file `load_log_entries` dict keyed by slug), `pipeline_config.py` (required-repos set and `linkedin_cache` validation now key on `log` not `jsonl`). All four workflows (`fetch-linkedin`, `generate-content`, `generate-media`, `update-tree-mermaid`): Worker token mint `repos=…,LOG,…`, "Check out LOG" step, and fetch-linkedin's publish step now commits `LOG/PY-POST/{CLIENT}/LOG.log`.
+
+**Cross-repo + manual step.** Both `YML/PY-POST/{CLIENT}/YML.yml` configs updated (`repositories.log`, `files.linkedin_cache`, workflow repo lists). `LOG/PY-POST/{CLIENT}/LOG.log` seeded from the last entry per slug in the old JSONL repo. REMAINING MANUAL STEP: the py-post GitHub App must be granted access to `jayreck996/LOG` (Install App → repository access) so the Worker can mint installation tokens for it; until then fetch/generate runs fail at the LOG checkout. The old JSONL repo can be retired once a LOG-based run is verified.
+
 ## ASSET:md-post 2026-12-09 → Collaborator login fixed (GitHub App made public)
 
 **Root cause identified.** The py-post GitHub App was set to **private** (owner-only). When collaborator `reckiereck` visited the OAuth authorize URL, GitHub returned 404 — private apps block the OAuth flow entirely for non-owners. This was confirmed via the collaborator's browser network log showing `GET /login/oauth/authorize?client_id=Iv23lioTN4kIcyRcuNYz → 404`. The previously added `scope=repo` fix was correct but irrelevant until this gate was opened.

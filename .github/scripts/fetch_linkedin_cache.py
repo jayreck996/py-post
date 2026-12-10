@@ -3,8 +3,9 @@
 Called by .github/workflows/fetch-linkedin.yml (weekly cron).
 
 Reads the configured strategy tree's connections{}, maps each to its fixed
-slug, and calls the client listener once per connection, appending each
-successful response to the configured LinkedIn cache directory.
+slug, and calls the client listener once per connection, recording the latest
+successful response per slug in the single LOG.log cache file (one JSON line
+per slug). Slugs whose fetch fails keep their previous entry.
 
 CLIENT env var selects REDWOLF or ASIS.
 """
@@ -20,7 +21,7 @@ from pathlib import Path
 
 CLIENT    = os.environ.get("CLIENT", "REDWOLF").upper()
 TREE_FILE = Path(os.environ["TREE_PATH"])
-JSONL_DIR = Path(os.environ["LINKEDIN_CACHE_PATH"])
+LOG_FILE  = Path(os.environ["LINKEDIN_CACHE_PATH"])
 
 SECONDS_BETWEEN_CALLS = 30
 REQUEST_TIMEOUT = 90
@@ -96,12 +97,30 @@ def fetch_one(base_url: str, slug: str, company_name: str, url: str,
         return None
 
 
-def append_entry(slug: str, data: dict) -> None:
-    JSONL_DIR.mkdir(parents=True, exist_ok=True)
-    path = JSONL_DIR / f"{slug}.jsonl"
-    compact = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(compact + "\n")
+def read_log() -> dict[str, dict]:
+    entries: dict[str, dict] = {}
+    if not LOG_FILE.exists():
+        return entries
+    for line in LOG_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        slug = obj.get("slug")
+        if slug:
+            entries[slug] = obj
+    return entries
+
+
+def write_log(entries: dict[str, dict], order: list[str]) -> None:
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ordered = [s for s in order if s in entries]
+    ordered += [s for s in entries if s not in ordered]
+    lines = [json.dumps(entries[s], separators=(",", ":"), ensure_ascii=False) for s in ordered]
+    LOG_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -115,6 +134,9 @@ def main() -> int:
     shared_secret    = os.environ.get("LISTENER_SHARED_SECRET", "")
 
     connections = load_connections()
+    # Start from the existing cache so slugs that fail this run keep their
+    # previous entry; successful fetches overwrite their slug in place.
+    entries = read_log()
     print(f"[{CLIENT}] Fetching {len(connections)} connections, {SECONDS_BETWEEN_CALLS}s apart...")
 
     fetched, skipped = 0, 0
@@ -130,14 +152,16 @@ def main() -> int:
                 print(f"slug={slug}: non-JSON response — skipping", file=sys.stderr)
                 skipped += 1
                 continue
-            append_entry(slug, parsed)
+            parsed["slug"] = slug
+            entries[slug] = parsed
             fetched += 1
-            print(f"slug={slug}: appended entry to {JSONL_DIR / f'{slug}.jsonl'}")
+            print(f"slug={slug}: cached latest entry")
 
         if i < len(connections) - 1:
             time.sleep(SECONDS_BETWEEN_CALLS)
 
-    print(f"Done: {fetched} written, {skipped} skipped.")
+    write_log(entries, [slug for slug, _, _ in connections])
+    print(f"Done: {fetched} written, {skipped} skipped → {LOG_FILE}")
     return 0
 
 
