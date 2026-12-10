@@ -1,7 +1,7 @@
 name: update-tree-mermaid
 
 # Regenerates the Mermaid diagram and updates all matching open issues.
-# Implementation in YML composite action.
+# Implementation in YML composite action per client.
 
 on:
   workflow_dispatch:
@@ -15,18 +15,11 @@ permissions:
   issues: write
 
 jobs:
-  update-tree-mermaid:
+  asis:
+    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'ASIS' }}
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        client: >-
-          ${{ (github.event.inputs.client != '' &&
-               fromJson(format('["{0}"]', github.event.inputs.client))) ||
-              fromJson('["REDWOLF","ASIS"]') }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Mint pipeline token
         id: pipeline_token
         env:
@@ -37,7 +30,6 @@ jobs:
             "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON&permission=read" \
             | jq -r .token)
           echo "token=$token" >> $GITHUB_OUTPUT
-
       - uses: actions/checkout@v4
         with:
           repository: jayreck996/YML
@@ -45,15 +37,44 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-
       - run: pip install pyyaml -q
-
-      - uses: ./YML/.github/actions/PY-POST/update-tree-mermaid
+      - uses: ./YML/.github/actions/PY-POST/ASIS
         with:
-          client: ${{ matrix.client }}
+          step: update_tree_mermaid
+          pipeline_token: ${{ steps.pipeline_token.outputs.token }}
+          server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
+
+  redwolf:
+    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'REDWOLF' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mint pipeline token
+        id: pipeline_token
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON&permission=read" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          repository: jayreck996/YML
+          ref: main
+          path: YML
+          fetch-depth: 0
+          token: ${{ steps.pipeline_token.outputs.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install pyyaml -q
+      - uses: ./YML/.github/actions/PY-POST/REDWOLF
+        with:
+          step: update_tree_mermaid
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
           server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}

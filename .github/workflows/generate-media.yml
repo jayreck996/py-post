@@ -1,7 +1,7 @@
 name: generate-media
 
 # Step 2D: generate images and PDFs for the week.
-# Implementation in YML composite action.
+# Implementation in YML composite action per client.
 
 on:
   workflow_dispatch:
@@ -17,20 +17,13 @@ permissions:
   contents: write
 
 jobs:
-  generate-media:
+  asis:
+    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'ASIS' }}
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        client: >-
-          ${{ (github.event.inputs.client != '' &&
-               fromJson(format('["{0}"]', github.event.inputs.client))) ||
-              fromJson('["REDWOLF","ASIS"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Mint pipeline token
         id: pipeline_token
         env:
@@ -41,7 +34,6 @@ jobs:
             "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
             | jq -r .token)
           echo "token=$token" >> $GITHUB_OUTPUT
-
       - uses: actions/checkout@v4
         with:
           repository: jayreck996/YML
@@ -49,20 +41,59 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-
       - run: pip install requests pyyaml -q
-
       - name: Load pipeline config
         id: cfg
-        run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} generate_media
-
-      - uses: ./YML/.github/actions/PY-POST/generate-media
+        run: python3 .github/scripts/pipeline_config.py ASIS generate_media
+      - uses: ./YML/.github/actions/PY-POST/ASIS
         with:
-          client: ${{ matrix.client }}
+          step: generate_media
+          pipeline_token: ${{ steps.pipeline_token.outputs.token }}
+          server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
+          week: ${{ github.event.inputs.week || '' }}
+        env:
+          GENERATE_CONTENT_URL: ${{ secrets[steps.cfg.outputs.secret_generate_content_url] }}
+          LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
+
+  redwolf:
+    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'REDWOLF' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mint pipeline token
+        id: pipeline_token
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          repository: jayreck996/YML
+          ref: main
+          path: YML
+          fetch-depth: 0
+          token: ${{ steps.pipeline_token.outputs.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install requests pyyaml -q
+      - name: Load pipeline config
+        id: cfg
+        run: python3 .github/scripts/pipeline_config.py REDWOLF generate_media
+      - uses: ./YML/.github/actions/PY-POST/REDWOLF
+        with:
+          step: generate_media
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
           server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
           week: ${{ github.event.inputs.week || '' }}

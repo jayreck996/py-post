@@ -1,7 +1,7 @@
 name: fetch-linkedin
 
 # Step 1a + 1b: LinkedIn cache refresh and subtype value refresh.
-# Schedule and matrix live here; implementation in YML composite action.
+# Implementation in YML composite action per client.
 
 on:
   schedule:
@@ -12,30 +12,18 @@ on:
       client:
         description: 'Client to run (blank = all)'
         required: false
-      skip_fetch:
-        description: 'Skip step 1a and run only step 1b (refresh-values)'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
 
 jobs:
-  fetch-linkedin:
-    if: ${{ github.event.inputs.skip_fetch != 'true' || github.event_name == 'schedule' }}
+  asis:
+    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'ASIS' }}
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        client: >-
-          ${{ (github.event.inputs.client != '' &&
-               fromJson(format('["{0}"]', github.event.inputs.client))) ||
-              fromJson('["REDWOLF","ASIS"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Mint pipeline token
         id: pipeline_token
         env:
@@ -46,7 +34,6 @@ jobs:
             "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
             | jq -r .token)
           echo "token=$token" >> $GITHUB_OUTPUT
-
       - uses: actions/checkout@v4
         with:
           repository: jayreck996/YML
@@ -54,20 +41,58 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-
       - run: pip install requests pyyaml -q
-
       - name: Load pipeline config
         id: cfg
-        run: python3 .github/scripts/pipeline_config.py ${{ matrix.client }} fetch_linkedin
-
-      - uses: ./YML/.github/actions/PY-POST/fetch-linkedin
+        run: python3 .github/scripts/pipeline_config.py ASIS fetch_linkedin
+      - uses: ./YML/.github/actions/PY-POST/ASIS
         with:
-          client: ${{ matrix.client }}
+          step: fetch_linkedin
+          pipeline_token: ${{ steps.pipeline_token.outputs.token }}
+          server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
+        env:
+          LINKEDIN_FETCH_URL: ${{ secrets[steps.cfg.outputs.secret_linkedin_fetch_url] }}
+          LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
+
+  redwolf:
+    if: ${{ github.event.inputs.client == '' || github.event.inputs.client == 'REDWOLF' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mint pipeline token
+        id: pipeline_token
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML,JSON,LOG,IMG,PDF&permission=write" \
+            | jq -r .token)
+          echo "token=$token" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          repository: jayreck996/YML
+          ref: main
+          path: YML
+          fetch-depth: 0
+          token: ${{ steps.pipeline_token.outputs.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install requests pyyaml -q
+      - name: Load pipeline config
+        id: cfg
+        run: python3 .github/scripts/pipeline_config.py REDWOLF fetch_linkedin
+      - uses: ./YML/.github/actions/PY-POST/REDWOLF
+        with:
+          step: fetch_linkedin
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
           server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
         env:
