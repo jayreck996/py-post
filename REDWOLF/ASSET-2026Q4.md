@@ -11,6 +11,25 @@ REQUIRED FORMAT FOR EACH ASSET ENTRY:
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:REDWOLF 2026-12-10 15:45 → week 50 media regenerated for replaced rows (post-067 to post-072)
+
+Pipeline replaced week 50 three times on 10 Dec (15:17, 15:20, 15:23 NZDT); built against the last, XLS `7ca9df0`. Media from the 9 Dec entry removed from IMG/PDF (no longer referenced).
+
+| Item | Media |
+|---|---|
+| post-067 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-067-noc-event-flow.gif (8.1s loop) |
+| post-068 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-068-cloud-onprem-hybrid.png |
+| post-069 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-069-bosch-keenfinity.png |
+| post-070 | mp4 (recruitment video): placeholder, URL left blank |
+| post-071 | https://raw.githubusercontent.com/jayreck996/PDF/main/PY-POST/REDWOLF/post-071-integrator-shortlist.pdf (+ IMG post-071-shortlist-slide-1..5.png) |
+| post-072 | jpg (technician at comms cabinet, poll overlay): placeholder, URL left blank |
+
+**Verified:** post-069 Keenfinity facts against keenfinity-group.com (carve-out from Bosch Group mid-2025, Triton portfolio; IQSIGHT = video, Radionix = intrusion incl. Bosch intrusion panels/detectors and access control). Text only, no Bosch/Keenfinity/IQSIGHT/Radionix logos. Repo note (ASSET-2026Q3) already records BOSCH as Keenfinity since Jul 2026.
+
+**Notes:** post-068 comparison cells are general guidance built from the copy. post-071 slide 2 "Certificate of Approval" per the PSPPI Act 2010, as in post-070 copy.
+
+**Verify before publishing:** post-071 overlaps post-023 (w45) and the replaced w50 tender carousel; "NZSA membership" wording still unconfirmed. post-067 is again shutdown-themed (fifth in four weeks), though now framed around the NOC rather than a checklist.
+
 ## ASSET:REDWOLF 2026-12-09 14:10 → week 50 media generated (post-067 to post-072)
 
 Rows from XLS `e736abf` (09 Dec). Same type scale, footer "New Zealand". All 1080x1350.
