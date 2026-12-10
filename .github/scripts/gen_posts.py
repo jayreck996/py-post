@@ -14,6 +14,8 @@ import requests
 from datetime import date, timedelta
 from pathlib import Path
 
+from content_config import validate_content
+
 
 CLIENT = os.environ.get("CLIENT", "REDWOLF").upper()
 
@@ -24,7 +26,9 @@ LOG_FILE   = Path(os.environ["LINKEDIN_CACHE_PATH"])
 SKILL_PATH = Path(os.environ["GENERATE_POST_SKILL_PATH"])
 SLUG_ORDER = json.loads(os.environ["SLUG_ORDER"])
 
-PILLARS = ["SERVICES", "INDUSTRY", "AUTHORITY", "PEOPLE", "TRUST", "ENGAGEMENT"]
+# The YML runner loads client settings and passes them to this Python operation.
+CONTENT = validate_content(json.loads(os.environ.get("CONTENT_SETTINGS", "{}")))
+GENERATE_POST_RULES = os.environ.get("GENERATE_POST_RULES", "").strip()
 
 
 def week_num() -> int:
@@ -101,12 +105,20 @@ def load_system_prompt() -> str:
     text = SKILL_PATH.read_text(encoding="utf-8")
     if text.startswith("---"):
         text = text.split("---", 2)[2]
-    return text.strip()
+    text = text.strip()
+    settings = json.dumps(CONTENT, ensure_ascii=False, indent=2)
+    text += ("\n\n## Active client settings from YML\n"
+             "Use the following settings for batch size, pillars, media, activity window, "
+             "and double-hyphen handling. They override conflicting defaults in this skill.\n"
+             + settings)
+    if GENERATE_POST_RULES:
+        text += "\n\n## Additional client rules from YML\n" + GENERATE_POST_RULES
+    return text
 
 
 def build_payload(week: int, rows: list[dict], tree: dict) -> dict:
     today = date.today()
-    window_start = today - timedelta(days=7)
+    window_start = today - timedelta(days=CONTENT["activity_window_days"])
     return {
         "systemPrompt": load_system_prompt(),
         "client": CLIENT,
@@ -141,26 +153,36 @@ def call_mac_mini(payload: dict) -> list[dict]:
 
 
 DOUBLE_HYPHEN = re.compile(r"--")
-REQUIRED_MEDIA_TYPES = {"png", "jpg", "gif", "pdf", "mp4"}
 
 
 def validate_posts(posts: list[dict]) -> None:
-    if len(posts) != 6:
-        raise ValueError(f"Expected 6 posts, got {len(posts)}")
+    if not isinstance(posts, list) or any(not isinstance(post, dict) for post in posts):
+        raise ValueError("Posts must be a list of objects")
+    for index, post in enumerate(posts):
+        for field in ("topic", "media-type", "title", "description"):
+            if not isinstance(post.get(field), str):
+                raise ValueError(f"Post {index + 1} {field} must be text")
+    expected = CONTENT["posts_per_batch"]
+    if len(posts) != expected:
+        raise ValueError(f"Expected {expected} posts, got {len(posts)}")
     topics = sorted(p.get("topic", "") for p in posts)
-    if topics != sorted(PILLARS):
-        raise ValueError(f"Posts must cover all 6 pillars. Got: {topics}")
+    if topics != sorted(CONTENT["pillars"]):
+        raise ValueError(f"Posts must cover configured pillars once each. Got: {topics}")
     media_types = {p.get("media-type", "").lower() for p in posts}
-    missing = REQUIRED_MEDIA_TYPES - media_types
+    invalid = media_types - set(CONTENT["allowed_media_types"])
+    if invalid:
+        raise ValueError(f"Unsupported media types: {sorted(invalid)}")
+    missing = set(CONTENT["required_media_types"]) - media_types
     if missing:
         raise ValueError(f"Batch missing required media types: {sorted(missing)}")
-    for p in posts:
-        for field in ("title", "description"):
-            val = p.get(field, "")
-            if DOUBLE_HYPHEN.search(val):
-                raise ValueError(
-                    f"Double hyphen in {p.get('topic')} / {field}: {val[:80]}"
-                )
+    if len(media_types) < CONTENT["min_distinct_media_types"]:
+        raise ValueError(f"Batch requires at least {CONTENT['min_distinct_media_types']} distinct media types")
+    if CONTENT["prohibit_double_hyphens"]:
+        for post in posts:
+            for field in ("title", "description"):
+                value = post.get(field, "")
+                if DOUBLE_HYPHEN.search(value):
+                    raise ValueError(f"Double hyphen in {post.get('topic')} / {field}: {value[:80]}")
 
 
 def serialize_csv(rows: list[dict], fieldnames: list[str]) -> str:

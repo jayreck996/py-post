@@ -1,0 +1,65 @@
+name: Test YML configuration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/**'
+      - '.github/workflows/generate-content.yml'
+      - '.github/workflows/test-config.yml'
+      - 'tests/**'
+  pull_request:
+    paths:
+      - '.github/scripts/**'
+      - '.github/workflows/generate-content.yml'
+      - '.github/workflows/test-config.yml'
+      - 'tests/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: pip install requests pyyaml -q
+      - name: Test YML loading and content generation
+        run: python -m unittest discover -s tests -v
+      - name: Mint read-only YML token
+        if: github.event_name != 'pull_request'
+        id: pipeline_token
+        env:
+          SERVER_SHARED_SECRET: ${{ secrets.SERVER_SHARED_SECRET }}
+        run: |
+          token=$(curl -sf \
+            -H "X-Server-Secret: $SERVER_SHARED_SECRET" \
+            "https://py-post.jayreck996.workers.dev/api/installation-token?repos=YML&permission=read" \
+            | jq -er .token)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Check out shared runner
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          repository: jayreck996/YML
+          ref: main
+          path: YML
+          token: ${{ steps.pipeline_token.outputs.token }}
+      - name: Validate live YML pipelines against local Python scripts
+        if: github.event_name != 'pull_request'
+        env:
+          CONTENT_WEEK: '50'
+        run: |
+          for client in ASIS REDWOLF; do
+            python .github/scripts/pipeline_config.py "$client" generate_content
+            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --sequence weekly_content --dry-run
+            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --sequence media --dry-run
+            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --operation generate_issue_body --only --dry-run
+            python YML/.github/scripts/run_pipeline.py --pipeline "YML/PY-POST/$client/YML.yml" --operation tree_mermaid --only --dry-run
+          done

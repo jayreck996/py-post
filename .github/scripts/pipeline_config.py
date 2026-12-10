@@ -15,6 +15,7 @@ All explicit file paths and the repositories required by the selected step are e
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 from pathlib import PurePosixPath
 
@@ -24,6 +25,8 @@ except ImportError:
     import subprocess
     subprocess.check_call([sys.executable, "-m", "pip", "install", "pyyaml", "-q"])
     import yaml
+
+from content_config import load_content
 
 
 STEPS = {
@@ -36,7 +39,7 @@ STEPS = {
 
 
 def find_yml(client: str) -> Path:
-    for base in (Path("YML"), Path("YML") / "PY-POST"):
+    for base in (Path("YML") / "PY-POST", Path("YML")):
         path = base / client / "YML.yml"
         if path.is_file():
             return path
@@ -47,6 +50,8 @@ def load_config(client: str) -> dict:
     path = find_yml(client)
     with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must contain a YAML mapping")
     cfg = data.get("config")
     if not cfg:
         raise ValueError(f"{path} has no 'config:' block — add one before using pipeline_config.py")
@@ -58,9 +63,10 @@ def emit(outputs: dict[str, str]) -> None:
     if gha_output:
         with open(gha_output, "a", encoding="utf-8") as f:
             for k, v in outputs.items():
-                # multi-line values use heredoc syntax
-                if "\n" in str(v):
-                    f.write(f"{k}<<_EOF_\n{v}\n_EOF_\n")
+                # Config text must not be able to terminate a multiline output.
+                if "\n" in str(v) or "\r" in str(v):
+                    delimiter = f"YML_{uuid.uuid4().hex}"
+                    f.write(f"{k}<<{delimiter}\n{v}\n{delimiter}\n")
                 else:
                     f.write(f"{k}={v}\n")
     else:
@@ -88,7 +94,22 @@ def validate_path(value: str, prefix: str, client: str, label: str) -> str:
 
 def required_repositories_str(cfg: dict, step: str) -> str:
     repositories = cfg.get("repositories", {})
-    keys = cfg.get("workflows", {}).get(step)
+    runner = cfg.get("runner", {})
+    sequence = {
+        "fetch_linkedin": "linkedin",
+        "generate_content": "content",
+        "generate_media": "media",
+        "update_tree_mermaid": "diagrams",
+    }.get(step)
+    if sequence and sequence in runner.get("sequences", {}):
+        keys = ["yml"]
+        for operation in runner["sequences"][sequence]:
+            for key in runner["operations"][operation].get("repositories", []):
+                if key not in keys:
+                    keys.append(key)
+    else:
+        # Preserve compatibility until an existing client adopts runner sequences.
+        keys = cfg.get("workflows", {}).get(step)
     if not keys:
         raise ValueError(f"config.workflows.{step} is required")
     unknown = [key for key in keys if key not in repositories]
@@ -178,6 +199,11 @@ def main() -> None:
         out["logo_path"]            = required(cfg, "files", "logo")
         out["logo_mime"]            = files.get("logo_mime", "image/jpeg")
         out["slug_order"]           = json.dumps(cfg.get("slug_order", []))
+
+    if step == "generate_content":
+        content, rules = load_content(find_yml(client))
+        out["content_settings"] = json.dumps(content)
+        out["generate_post_rules"] = rules
 
     if step == "generate_media":
         if media.get("mode") != "shared_repositories":
