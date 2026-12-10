@@ -51,7 +51,13 @@ def load_content(path):
         document = yaml.safe_load(source)
     if not isinstance(document, dict) or not isinstance(document.get('config'), dict):
         raise ValueError(f'{path} must contain a config mapping')
-    config = document['config']
+    return content_from_config(document['config'])
+
+
+def content_from_config(config):
+    """Validate the effective client config after shared defaults have been merged."""
+    if not isinstance(config, dict):
+        raise ValueError('Client config must be a mapping')
     settings = validate_content(config.get('content', {}))
     rules = config.get('generate_post_rules', '')
     if not isinstance(rules, str):

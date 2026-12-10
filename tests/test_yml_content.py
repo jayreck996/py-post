@@ -115,6 +115,23 @@ class ContentConfigTests(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+    def test_workflow_loader_uses_the_shared_yml_resolver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            previous = Path.cwd()
+            try:
+                os.chdir(directory)
+                path = Path('YML/PY-POST/ASIS/YML.yml')
+                path.parent.mkdir(parents=True)
+                path.write_text('extends: ../YML.yml\nconfig: {client: ASIS}\n')
+                with self.assertRaisesRegex(ValueError, 'inheritance requires'):
+                    pipeline_config.load_config('ASIS')
+                helper = Path('YML/.github/scripts/pipeline_document.py')
+                helper.parent.mkdir(parents=True)
+                helper.write_text("def load_document(path):\n    return {'config': {'quarter': 'shared setting'}}\n")
+                self.assertEqual(pipeline_config.load_config('ASIS')['quarter'], 'shared setting')
+            finally:
+                os.chdir(previous)
+
     def test_cli_reads_each_client_and_emits_rules_and_settings(self):
         for client in ('ASIS', 'REDWOLF'):
             with self.subTest(client=client), tempfile.TemporaryDirectory() as directory:

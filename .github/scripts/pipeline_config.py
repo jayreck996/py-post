@@ -12,6 +12,7 @@ Outputs are written to $GITHUB_OUTPUT (or printed to stdout if not set).
 All explicit file paths and the repositories required by the selected step are emitted.
 """
 
+import importlib.util
 import json
 import os
 import sys
@@ -26,7 +27,7 @@ except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "pyyaml", "-q"])
     import yaml
 
-from content_config import load_content
+from content_config import content_from_config
 
 
 STEPS = {
@@ -48,8 +49,18 @@ def find_yml(client: str) -> Path:
 
 def load_config(client: str) -> dict:
     path = find_yml(client)
-    with open(path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+    shared_loader = Path("YML/.github/scripts/pipeline_document.py")
+    if shared_loader.is_file():
+        spec = importlib.util.spec_from_file_location("yml_pipeline_document", shared_loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        data = module.load_document(path)
+    else:
+        # Keep standalone/legacy clients usable without shared pipeline inheritance.
+        with open(path, encoding="utf-8") as source:
+            data = yaml.safe_load(source)
+        if isinstance(data, dict) and "extends" in data:
+            raise ValueError("Client inheritance requires YML/.github/scripts/pipeline_document.py")
     if not isinstance(data, dict):
         raise ValueError(f"{path} must contain a YAML mapping")
     cfg = data.get("config")
@@ -201,7 +212,7 @@ def main() -> None:
         out["slug_order"]           = json.dumps(cfg.get("slug_order", []))
 
     if step == "generate_content":
-        content, rules = load_content(find_yml(client))
+        content, rules = content_from_config(cfg)
         out["content_settings"] = json.dumps(content)
         out["generate_post_rules"] = rules
 
