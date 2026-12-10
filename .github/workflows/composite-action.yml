@@ -44,23 +44,15 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - run: pip install requests pyyaml -q
-      - name: Load pipeline config
-        id: cfg
-        run: python3 .github/scripts/pipeline_config.py ASIS fetch_linkedin
       - uses: ./YML/.github/actions/PY-POST/ASIS
         with:
           step: fetch_linkedin
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
           server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
-        env:
-          LINKEDIN_FETCH_URL: ${{ secrets[steps.cfg.outputs.secret_linkedin_fetch_url] }}
-          LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
-          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
+          linkedin_fetch_url: ${{ secrets.ASIS_LINKEDIN_FETCH_URL }}
+          listener_shared_secret: ${{ secrets.ASIS_LISTENER_SHARED_SECRET }}
+          cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
   redwolf:
     if: ${{ !github.event.inputs.client || github.event.inputs.client == 'REDWOLF' }}
@@ -86,20 +78,12 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - run: pip install requests pyyaml -q
-      - name: Load pipeline config
-        id: cfg
-        run: python3 .github/scripts/pipeline_config.py REDWOLF fetch_linkedin
       - uses: ./YML/.github/actions/PY-POST/REDWOLF
         with:
           step: fetch_linkedin
           pipeline_token: ${{ steps.pipeline_token.outputs.token }}
           server_shared_secret: ${{ secrets.SERVER_SHARED_SECRET }}
-        env:
-          LINKEDIN_FETCH_URL: ${{ secrets[steps.cfg.outputs.secret_linkedin_fetch_url] }}
-          LISTENER_SHARED_SECRET: ${{ secrets[steps.cfg.outputs.secret_listener_shared_secret] }}
-          CF_ACCESS_CLIENT_ID: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_id] }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets[steps.cfg.outputs.secret_cf_access_client_secret] }}
+          linkedin_fetch_url: ${{ secrets.REDWOLF_LINKEDIN_FETCH_URL }}
+          listener_shared_secret: ${{ secrets.REDWOLF_LISTENER_SHARED_SECRET }}
+          cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}

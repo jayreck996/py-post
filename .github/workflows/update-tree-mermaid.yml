@@ -1,8 +1,5 @@
 name: update-tree-mermaid
 
-# Regenerates the Mermaid diagram and updates all matching open issues.
-# Implementation in YML composite action per client.
-
 on:
   workflow_dispatch:
     inputs:
@@ -37,10 +34,6 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - run: pip install pyyaml -q
       - uses: ./YML/.github/actions/PY-POST/ASIS
         with:
           step: update_tree_mermaid
@@ -69,10 +62,6 @@ jobs:
           path: YML
           fetch-depth: 0
           token: ${{ steps.pipeline_token.outputs.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - run: pip install pyyaml -q
       - uses: ./YML/.github/actions/PY-POST/REDWOLF
         with:
           step: update_tree_mermaid
