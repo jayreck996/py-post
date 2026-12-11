@@ -11,6 +11,23 @@ REQUIRED FORMAT FOR EACH ASSET ENTRY:
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:REDWOLF 2026-12-11 22:30 → week 50 media for current rows, layout graphic ~80% / text ~20%
+
+Week 50 rows changed again (XLS `8774efd`, 11 Dec 00:15 NZDT). Built against XLS `62c4ce1`. Client asked for the body to be ~80% graphic and ~20% text (same direction as ASIS w50): title only above a full-height graphic panel, no lede paragraph, short labels only. 10 Dec media removed from IMG/PDF (no longer referenced).
+
+| Item | Media |
+|---|---|
+| post-067 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-067-five-alarm-checks.gif (7.6s loop) |
+| post-068 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-068-device-hardening.png |
+| post-069 | https://raw.githubusercontent.com/jayreck996/PDF/main/PY-POST/REDWOLF/post-069-lifecycle-cost.pdf (+ IMG post-069-lifecycle-slide-1..5.png) |
+| post-070 | mp4 (recruitment video): placeholder, URL left blank |
+| post-071 | jpg (technician with commissioning checklist): placeholder, URL left blank |
+| post-072 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-072-access-audit-poll.png |
+
+**Notes:** No sources on the rows. post-069 slide 1 cost stack is labelled "Illustrative" (no figures). Panel share measured at ~78–92% of the body on every graphic.
+
+**Verify before publishing:** post-067 is a pre-shutdown alarm checklist again (fifth in four weeks).
+
 ## ASSET:REDWOLF 2026-12-10 15:45 → week 50 media regenerated for replaced rows (post-067 to post-072)
 
 Pipeline replaced week 50 three times on 10 Dec (15:17, 15:20, 15:23 NZDT); built against the last, XLS `7ca9df0`. Media from the 9 Dec entry removed from IMG/PDF (no longer referenced).
