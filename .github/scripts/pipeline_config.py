@@ -40,11 +40,19 @@ STEPS = {
 
 
 def find_yml(client: str) -> Path:
-    for base in (Path("YML") / "PY-POST", Path("YML")):
+    for base in (
+        Path("YML") / ".github" / "actions" / "PY-POST",
+        Path("YML") / "PY-POST",
+        Path("YML"),
+    ):
         path = base / client / "YML.yml"
         if path.is_file():
             return path
-    raise FileNotFoundError(f"No YML file found at YML/{client}/YML.yml or YML/PY-POST/{client}/YML.yml")
+    raise FileNotFoundError(
+        f"No YML config found for {client!r} — "
+        f"checked YML/.github/actions/PY-POST/{client}/YML.yml, "
+        f"YML/PY-POST/{client}/YML.yml, YML/{client}/YML.yml"
+    )
 
 
 def read_document(client: str) -> dict:
