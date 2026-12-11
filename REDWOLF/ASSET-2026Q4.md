@@ -11,6 +11,27 @@ REQUIRED FORMAT FOR EACH ASSET ENTRY:
 
 ####### <!-- ANCHOR MARKER - ADD ALL NEW ASSET ENTRIES DIRECTLY BELOW THIS LINE, NEVER DELETE OR EDIT PREVIOUS ASSET ENTRIES-->
 
+## ASSET:REDWOLF 2026-12-11 23:50 → week 50 media for 23:31 rows (graphic ~80% / text ~20%)
+
+Week 50 replaced again (XLS `9f30ae9`, 23:31 NZDT). Same 80/20 layout as the 22:00 entry. 22:00 media removed from IMG/PDF (no longer referenced).
+
+| Item | Media |
+|---|---|
+| post-067 | jpg (technician walk-testing): placeholder, URL left blank |
+| post-068 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-068-keenfinity-change.gif (8.4s loop) |
+| post-069 | https://raw.githubusercontent.com/jayreck996/PDF/main/PY-POST/REDWOLF/post-069-summer-cutover.pdf (+ IMG post-069-cutover-slide-1..5.png) |
+| post-070 | mp4 (recruitment video): placeholder, URL left blank |
+| post-071 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-071-tender-trust-signals.png |
+| post-072 | https://raw.githubusercontent.com/jayreck996/IMG/main/PY-POST/REDWOLF/post-072-summer-response-poll.png |
+
+**Verified:** post-068 Keenfinity/Triton/IQSIGHT/Radionix against keenfinity-group.com (10 Dec check); text only, no third-party logos. post-071 "85%+ of industry by revenue" from the NZSA page bio (row source).
+
+**Notes:** post-069 slide 1 timing labelled "Indicative"; slide 4 door test sheet labelled "Sample".
+
+**Verify before publishing:**
+- post-071 copy says "licensing under the PSR Act". Security licensing is under the Private Security Personnel and Private Investigators Act 2010 (PSPPI); PSR is the Protective Security Requirements. Graphic uses PSPPI. Fix the copy.
+- post-071 "As an NZSA member": member vs accredited wording still open.
+
 ## ASSET:REDWOLF 2026-12-11 22:30 → week 50 media for current rows, layout graphic ~80% / text ~20%
 
 Week 50 rows changed again (XLS `8774efd`, 11 Dec 00:15 NZDT). Built against XLS `62c4ce1`. Client asked for the body to be ~80% graphic and ~20% text (same direction as ASIS w50): title only above a full-height graphic panel, no lede paragraph, short labels only. 10 Dec media removed from IMG/PDF (no longer referenced).
