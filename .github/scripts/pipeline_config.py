@@ -158,7 +158,7 @@ def main() -> None:
         key: validate_repository(key, repository)
         for key, repository in cfg.get("repositories", {}).items()
     }
-    missing_repositories = sorted({"yml", "xls", "json", "log", "img", "pdf"} - repositories.keys())
+    missing_repositories = sorted({"yml", "xls", "log", "img", "pdf"} - repositories.keys())
     if missing_repositories:
         raise ValueError(
             f"Missing config.repositories entries: {', '.join(missing_repositories)}"
@@ -168,7 +168,7 @@ def main() -> None:
         required(cfg, "files", "posts"), repositories["xls"][1], client, "posts"
     )
     tree_path = validate_path(
-        required(cfg, "files", "tree"), repositories["json"][1], client, "tree"
+        required(cfg, "files", "tree"), repositories["yml"][1], client, "tree"
     )
     linkedin_cache_path = validate_path(
         required(cfg, "files", "linkedin_cache"),
