@@ -167,9 +167,16 @@ def main() -> None:
     posts_path = validate_path(
         required(cfg, "files", "posts"), repositories["xls"][1], client, "posts"
     )
-    tree_path = validate_path(
-        required(cfg, "files", "tree"), repositories["yml"][1], client, "tree"
-    )
+    content_tree = document.get("content_tree")
+    if content_tree is not None:
+        temp_dir = Path(os.environ.get("RUNNER_TEMP", "/tmp"))
+        tree_file = temp_dir / f"tree-{client}.json"
+        tree_file.write_text(json.dumps(content_tree, ensure_ascii=False), encoding="utf-8")
+        tree_path = str(tree_file)
+    else:
+        tree_path = validate_path(
+            required(cfg, "files", "tree"), repositories["yml"][1], client, "tree"
+        )
     linkedin_cache_path = validate_path(
         required(cfg, "files", "linkedin_cache"),
         repositories["log"][1], client, "linkedin_cache"
